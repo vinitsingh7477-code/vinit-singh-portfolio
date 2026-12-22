@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#14102e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#050810;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#6366f1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8b5cf6;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1920" height="4" fill="url(#accent)"/>
+  <text x="960" y="480" font-family="system-ui, sans-serif" font-size="64" font-weight="bold" fill="url(#accent)" text-anchor="middle">NEXUS</text>
+  <text x="960" y="560" font-family="system-ui, sans-serif" font-size="24" fill="#ffffff80" text-anchor="middle">Git-Native CI/CD Platform</text>
+  <text x="960" y="640" font-family="system-ui, sans-serif" font-size="18" fill="#ffffff40" text-anchor="middle">BuildKit • NATS JetStream • Progressive Delivery • 50+ Workers</text>
+  <circle cx="960" cy="750" r="40" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.5"/>
+  <polygon points="960,735 945,765 975,765" fill="url(#accent)"/>
+</svg>
