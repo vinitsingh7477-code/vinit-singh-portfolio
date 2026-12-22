@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
-import { Menu, X, Sun, Moon, Code, Globe } from "@/components/Icons"
+import { Menu, X, Sun, Moon, Code } from "@/components/Icons"
 import { useTheme } from "./ThemeProvider"
 import { cn } from "@/lib/utils"
 import { PERSONAL } from "@/data/personal"
@@ -43,40 +43,31 @@ export function Navbar() {
           {/* Logo */}
           <Link
             href="#"
-            className="flex items-center gap-2 text-xl font-bold tracking-tight text-white dark:text-white"
+            className="flex items-center gap-2 text-xl font-bold tracking-tight text-white"
             aria-label="Go to homepage"
           >
             <Code className="h-7 w-7 text-purple-400" />
             <span className="hidden sm:block">{PERSONAL.name}</span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-8">
+          {/* Desktop Navigation - Clean */}
+          <div className="hidden md:flex items-center gap-6">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="relative text-sm font-medium text-white/70 dark:text-white/70 hover:text-purple-400 dark:hover:text-purple-400 transition-colors after:absolute after:bottom-[-4px] after:left-0 after:h-[2px] after:w-0 after:bg-purple-400 after:transition-all hover:after:w-full"
+                className="relative text-sm font-medium text-white/70 hover:text-white transition-colors after:absolute after:bottom-[-4px] after:left-0 after:h-[2px] after:w-0 after:bg-purple-400 after:transition-all hover:after:w-full"
               >
                 {item.label}
               </Link>
             ))}
 
-            {/* Theme Toggle */}
-            <button
-              onClick={toggleTheme}
-              className="p-2 rounded-lg bg-white/5 dark:bg-white/5 hover:bg-white/10 dark:hover:bg-white/10 transition-colors"
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {theme === "dark" ? <Sun className="h-5 w-5 text-yellow-400" /> : <Moon className="h-5 w-5 text-blue-400" />}
-            </button>
-
-            {/* CTA Button */}
+            {/* CTA Button - Subtle */}
             <Link
               href="#contact"
-              className="px-5 py-2.5 text-sm font-semibold text-white bg-purple-500/20 border border-purple-500/50 rounded-full hover:bg-purple-500/30 hover:border-purple-500 transition-all"
+              className="px-4 py-2 text-sm font-semibold text-white/80 bg-white/5 dark:bg-white/5 backdrop-blur border border-white/10 dark:border-white/5 rounded-full hover:bg-white/10 dark:hover:bg-white/10 hover:border-white/20 dark:hover:border-white/20 transition-all"
             >
-              Get in Touch
+              Contact
             </Link>
           </div>
 
@@ -106,35 +97,36 @@ export function Navbar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="block px-3 py-2 text-white/70 dark:text-white/70 hover:text-purple-400 dark:hover:text-purple-400 rounded-lg hover:bg-white/5 dark:hover:bg-white/5 transition-colors"
+                    className="block px-3 py-2 text-white/70 hover:text-white rounded-lg hover:bg-white/5 transition-colors"
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     {item.label}
                   </Link>
                 ))}
                 <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                  {/* Theme Toggle in Mobile Menu */}
                   <button
                     onClick={toggleTheme}
-                    className="flex items-center gap-2 px-3 py-2 text-white/70 hover:text-purple-400 rounded-lg hover:bg-white/5 transition-colors"
+                    className="flex items-center gap-2 px-3 py-2 text-white/70 hover:text-white rounded-lg hover:bg-white/5 transition-colors"
                   >
                     {theme === "dark" ? (
                       <>
                         <Sun className="h-5 w-5 text-yellow-400" />
-                        <span>Light Mode</span>
+                        <span>Light</span>
                       </>
                     ) : (
                       <>
                         <Moon className="h-5 w-5 text-blue-400" />
-                        <span>Dark Mode</span>
+                        <span>Dark</span>
                       </>
                     )}
                   </button>
                   <Link
                     href="#contact"
-                    className="px-5 py-2.5 text-sm font-semibold text-white bg-purple-500/20 border border-purple-500/50 rounded-full hover:bg-purple-500/30 hover:border-purple-500 transition-all text-center"
+                    className="px-4 py-2 text-sm font-semibold text-white bg-purple-500/20 border border-purple-500/50 rounded-full hover:bg-purple-500/30 hover:border-purple-500 transition-all text-center"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    Get in Touch
+                    Contact
                   </Link>
                 </div>
               </div>
