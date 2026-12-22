@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
   Github, 
@@ -15,11 +15,13 @@ import {
   Award, 
   Zap, 
   ChevronRight,
-  Check
+  Check,
+  Video,
+  Loader2
 } from "@/components/Icons"
 import { ProjectPreview } from "./three/HeroObjects"
 import { cn } from "@/lib/utils"
-import { PROJECTS, Project } from "@/data/projects"
+import { PROJECTS, ProjectType } from "@/data/projects"
 
 export function Work() {
   const [expandedProject, setExpandedProject] = useState<string | null>(null)
@@ -27,55 +29,58 @@ export function Work() {
   return (
     <section
       id="work"
-      className="relative py-24 sm:py-32 lg:py-40 px-6 bg-gradient-to-b from-transparent via-transparent to-white/5 dark:to-white/5"
+      className="relative py-20 lg:py-28 px-6"
       aria-labelledby="work-heading"
     >
-      {/* Background Atmosphere */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(168,85,247,0.08),transparent)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_80%_100%,rgba(6,182,212,0.06),transparent)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_30%_at_20%_60%,rgba(236,72,153,0.05),transparent)]" />
+      {/* Background Atmosphere — Subtle */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_50%_-10%,rgba(212,114,58,0.04),transparent)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_30%_at_80%_100%,rgba(74,166,134,0.03),transparent)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_40%_30%_at_20%_60%,rgba(245,166,26,0.02),transparent)]" />
 
       <div className="mx-auto max-w-7xl relative">
         {/* Section Header */}
         <motion.div
-          className="text-center mb-16 lg:mb-20"
+          className="text-center mb-12 lg:mb-16"
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.6 }}
         >
-          <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-sm font-medium mb-6">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-400" />
-            </span>
-            90 Days • 4 Systems • Zero Templates
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium tracking-wider uppercase text-white/40 mb-6"
+            style={{ background: 'rgba(212,114,58,0.1)', border: '1px solid rgba(212,114,58,0.2)' }}>
+            90-Day Sprint • 4 Systems
           </span>
           <h2
             id="work-heading"
-            className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white mb-6"
+            className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white mb-4"
           >
-            Systems That{" "}
-            <span className="bg-gradient-to-r from-purple-400 via-cyan-400 to-pink-400 bg-clip-text text-transparent">
-              Ship
-            </span>
+            The <span className="text-gradient-primary">Roadmap</span>
           </h2>
-          <p className="mx-auto max-w-2xl text-lg text-white/60">
-            Each built in a focused sprint. Production-grade. Open source. No dashboards, no click-ops — just code that runs.
+          <p className="mx-auto max-w-2xl text-lg text-white/50">
+            Each system built in a focused sprint. Production-grade. Open source. 
+            Civil engineering principles applied to code architecture.
           </p>
         </motion.div>
 
-        {/* Projects Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-6 lg:gap-8 mb-16">
-          {PROJECTS.map((project, index) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              index={index}
-              isExpanded={expandedProject === project.id}
-              onToggle={() => setExpandedProject(expandedProject === project.id ? null : project.id)}
-            />
-          ))}
+        {/* Roadmap Timeline */}
+        <div className="relative">
+          {/* Vertical Timeline Line */}
+          <div className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-gradient-to-b" 
+            style={{ background: 'linear-gradient(to bottom, transparent, rgba(212,114,58,0.3), transparent)' }} 
+          />
+          
+          {/* Projects as Timeline Nodes */}
+          <div className="space-y-16 lg:space-y-20">
+            {PROJECTS.map((project, index) => (
+              <ProjectRoadmapNode
+                key={project.id}
+                project={project}
+                index={index}
+                isLast={index === PROJECTS.length - 1}
+                onOpen={() => setExpandedProject(project.id)}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Expanded Project Detail Modal */}
@@ -90,29 +95,34 @@ export function Work() {
 
         {/* Philosophy Section */}
         <motion.div
-          className="relative rounded-3xl bg-gradient-to-br from-purple-500/10 via-transparent to-cyan-500/10 border border-purple-500/20 p-8 lg:p-12 text-center"
+          className="relative rounded-2xl mt-20 lg:mt-28 p-8 lg:p-12 text-center"
+          style={{ 
+            background: 'linear-gradient(135deg, rgba(212,114,58,0.05), rgba(74,166,134,0.03))',
+            border: '1px solid rgba(212,114,58,0.15)'
+          }}
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ delay: 0.4, duration: 0.6 }}
         >
           <div className="mx-auto max-w-3xl">
-            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/70 text-sm font-medium mb-6">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium tracking-wider uppercase text-white/40 mb-4"
+              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
               Philosophy
             </span>
             <h3 className="text-2xl sm:text-3xl font-bold text-white mb-4">
-              Build Things That Shouldn't Exist in a Browser
+              Load Paths <span className="text-gradient-primary">Matter</span>
             </h3>
-            <p className="text-white/60 leading-relaxed mb-8">
-              Every system above runs in the browser — no backend required for core functionality.
-              WebGPU, WebRTC, WebCodecs, WebAssembly, WebTransport. The web platform has quietly become
-              the most capable cross-platform runtime in existence. I build to prove it.
+            <p className="text-white/50 leading-relaxed mb-6">
+              In structures, forces follow the stiffest path. In systems, requests follow the fastest path. 
+              Design both intentionally. Every system above runs in the browser — no backend required for core functionality.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
               {["WebGPU", "WebRTC", "WebCodecs", "WASM", "WebTransport", "CRDTs", "IndexedDB", "Service Workers", "BuildKit", "NATS", "eBPF", "io_uring"].map((tech) => (
                 <span
                   key={tech}
-                  className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-white/60 hover:border-purple-500/50 hover:text-purple-400 transition-colors"
+                  className="px-2.5 py-1 rounded text-white/50 transition-colors hover:text-white/80"
+                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.04)' }}
                 >
                   {tech}
                 </span>
@@ -125,190 +135,271 @@ export function Work() {
   )
 }
 
-function ProjectCard({
-  project,
-  index,
-  isExpanded,
-  onToggle,
-}: {
-  project: Project
+interface ProjectRoadmapNodeProps {
+  project: ProjectType
   index: number
-  isExpanded: boolean
-  onToggle: () => void
-}) {
-  const [hovered, setHovered] = useState(false)
+  isLast: boolean
+  onOpen: () => void
+}
 
-  const previewTypeMap: Record<string, "ecommerce" | "dashboard" | "mobile" | "api" | "realtime" | "design"> = {
-    apex: "dashboard",
-    nexus: "api",
-    routex: "realtime",
-    synchro: "design",
-  }
+function ProjectRoadmapNode({ project, index, isLast, onOpen }: ProjectRoadmapNodeProps) {
+  const [hovered, setHovered] = useState(false)
+  const [videoPlaying, setVideoPlaying] = useState(false)
+  const [videoLoaded, setVideoLoaded] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
+
+  const isEven = index % 2 === 0
 
   return (
-    <motion.article
+    <motion.div
       className={cn(
-        "relative group overflow-hidden rounded-2xl",
-        "bg-white/5 dark:bg-white/5 backdrop-blur-md",
-        "border border-white/10 dark:border-white/5",
-        "hover:border-purple-500/30",
-        "transition-all duration-500",
-        project.featured && "ring-1 ring-purple-500/20",
-        isExpanded && "z-50"
+        "relative flex gap-6 lg:gap-8",
+        isEven ? "flex-row" : "flex-row-reverse"
       )}
       initial={{ opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-100px" }}
-      transition={{ delay: index * 0.1, duration: 0.6 }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={isExpanded ? { position: "fixed", inset: 0, zIndex: 50, borderRadius: 0 } : undefined}
+      transition={{ delay: index * 0.15, duration: 0.6 }}
     >
-      {/* Color Accent Bar */}
-      <div 
-        className="absolute top-0 left-0 right-0 h-1"
-        style={{ background: project.color.gradient }}
-      />
-
-      {/* 3D Preview */}
-      <div className="relative aspect-[4/3] overflow-hidden cursor-pointer" onClick={onToggle}>
-        <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${project.color.primary}15, ${project.color.secondary}15)` }} />
-        <ProjectPreview type={previewTypeMap[project.id]} className="w-full h-full" />
-        
-        {/* Category Badge */}
-        <div className="absolute top-4 left-4 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur border border-white/10 text-xs font-medium">
-          <span className="text-lg">{project.icon}</span>
-          <span>{project.category}</span>
-        </div>
-
-        {/* Featured Badge */}
-        {project.featured && (
-          <motion.div
-            className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-gradient-to-r from-purple-500/20 to-pink-500/20 border border-purple-500/30 text-purple-400 text-xs font-medium flex items-center gap-1"
-            initial={{ scale: 0.8 }}
-            animate={{ scale: 1 }}
-          >
-            <Award className="h-3.5 w-3.5" />
-            Featured
-          </motion.div>
-        )}
-
-        {/* Period Badge */}
-        <div className="absolute bottom-4 left-4 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur border border-white/10 text-xs font-medium text-white/70">
-          {project.period}
-        </div>
-
-        {/* Video Play Overlay */}
-        <motion.button
-          onClick={(e) => { e.stopPropagation(); onToggle(); }}
-          className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          aria-label={`Watch ${project.name} demo`}
+      {/* Content Card — Left or Right */}
+      <div className={cn(
+        "relative flex-1 min-w-0 lg:w-1/2",
+        isEven ? "lg:pr-8 text-right" : "lg:pl-8 text-left"
+      )}>
+        <motion.article
+          className={cn(
+            "relative group p-6 lg:p-8 rounded-2xl",
+            "surface-1",
+            "overflow-hidden",
+            "transition-all duration-500"
+          )}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          whileHover={{ y: -4 }}
         >
-          <div className="p-4 rounded-full bg-black/60 backdrop-blur border border-white/20 text-white group-hover:bg-purple-500/50 group-hover:border-purple-500/50 transition-all">
-            <Play className="h-8 w-8 ml-1" />
+          {/* Phase Badge */}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium tracking-wider uppercase mb-4"
+            style={{ background: 'rgba(212,114,58,0.1)', border: '1px solid rgba(212,114,58,0.2)', color: 'var(--color-primary-400)' }}>
+            {project.period}
           </div>
-        </motion.button>
 
-        {/* Stats Bar */}
-        <div className="absolute bottom-0 left-0 right-0 px-4 py-3 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-around text-xs flex-wrap gap-2">
-          {Object.entries(project.metrics).slice(0, 4).map(([key, value]) => (
-            <div key={key} className="text-center group-hover:scale-110 transition-transform">
-              <div className="font-bold text-white" style={{ background: project.color.gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                {value}
-              </div>
-              <div className="text-white/50 text-[10px] uppercase tracking-wide">{key}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Expand Indicator */}
-        {!isExpanded && (
-          <motion.div
-            className="absolute inset-0 flex items-center justify-center pointer-events-none"
-            animate={{ opacity: [0, 0.3, 0] }}
-            transition={{ duration: 2, repeat: Infinity, delay: 1 }}
-          >
-            <div className="p-3 rounded-full bg-white/10 backdrop-blur border border-white/20">
-              <ChevronRight className="h-6 w-6 text-white/80" />
-            </div>
-          </motion.div>
-        )}
-      </div>
-
-      {/* Content */}
-      <div className="p-6 space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1 min-w-0">
-            <h3 className="text-xl font-bold text-white group-hover:text-purple-400 transition-colors pr-4 flex items-center gap-2">
-              <span className="text-2xl">{project.icon}</span>
-              {project.name}
+          {/* Title & Tagline */}
+          <div className="mb-4">
+            <h3 className="text-2xl lg:text-3xl font-bold text-white mb-2 flex items-center justify-end lg:justify-start gap-3">
+              <span className="text-3xl">{project.icon}</span>
+              <span>{project.name}</span>
             </h3>
-            <p className="text-sm font-medium mt-1" style={{ color: project.color.primary }}>
+            <p className="text-sm font-medium" style={{ color: project.color.primary }}>
               {project.tagline}
             </p>
+            <p className="text-white/60 text-sm mt-1">{project.subtitle}</p>
           </div>
-        </div>
 
-        <p className="text-white/60 leading-relaxed line-clamp-3">
-          {project.description}
-        </p>
+          {/* Description */}
+          <p className="text-white/60 leading-relaxed mb-6 line-clamp-4">
+            {project.description}
+          </p>
 
-        {/* Tech Stack */}
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
-          {project.techStack.core.slice(0, 4).map((tech) => (
-            <span
-              key={tech}
-              className="px-2.5 py-1 rounded bg-white/5 border border-white/10 text-xs text-white/60 hover:text-purple-400 hover:border-purple-500/50 transition-colors"
-            >
-              {tech}
-            </span>
-          ))}
-          {project.techStack.core.length > 4 && (
-            <span className="px-2.5 py-1 rounded bg-white/5 border border-white/10 text-xs text-white/50">
-              +{project.techStack.core.length - 4} more
-            </span>
-          )}
-        </div>
-
-        {/* Skills Demonstrated */}
-        <div className="pt-2 border-t border-white/10">
-          <p className="text-xs text-white/40 uppercase tracking-wider mb-2">Skills Demonstrated</p>
-          <div className="flex flex-wrap gap-1.5">
-            {project.skillsDemonstrated.slice(0, 5).map((skill) => (
-              <span
-                key={skill.skill}
-                className="px-2 py-0.5 rounded text-[10px] font-medium bg-white/5 border border-white/10 text-white/60"
-                style={{ borderColor: `${project.color.primary}40` }}
-              >
-                {skill.skill}
-              </span>
+          {/* Metrics */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 pt-4 border-t border-white/5">
+            {Object.entries(project.metrics).slice(0, 4).map(([key, value]) => (
+              <div key={key} className="text-center">
+                <div className="font-bold text-white text-lg" style={{ background: project.color.gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                  {value}
+                </div>
+                <div className="text-[10px] text-white/40 uppercase tracking-wide">{key}</div>
+              </div>
             ))}
           </div>
-        </div>
+
+          {/* Tech Tags */}
+          <div className="flex flex-wrap gap-2 mb-6">
+            {project.techStack.core.slice(0, 5).map((tech) => (
+              <span key={tech} className="tag" style={{ borderColor: 'rgba(212,114,58,0.3)' }}>
+                {tech}
+              </span>
+            ))}
+            {project.techStack.core.length > 5 && (
+              <span className="tag text-white/40">+{project.techStack.core.length - 5} more</span>
+            )}
+          </div>
+
+          {/* Skills Demonstrated */}
+          <div className="pt-4 border-t border-white/5">
+            <p className="text-[10px] text-white/30 uppercase tracking-wider mb-2">Skills Demonstrated</p>
+            <div className="flex flex-wrap gap-1.5">
+              {project.skillsDemonstrated.slice(0, 5).map((skill) => (
+                <span
+                  key={skill.skill}
+                  className="px-2 py-0.5 rounded text-[10px] font-medium text-white/50"
+                  style={{ border: '1px solid rgba(212,114,58,0.2)', background: 'rgba(212,114,58,0.05)' }}
+                >
+                  {skill.skill}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* CTA */}
+          <div className="flex gap-3 pt-4">
+            <motion.button
+              onClick={onOpen}
+              className="btn-secondary flex-1 text-center"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              <Video className="h-4 w-4 mr-2" />
+              Explore Deep Dive
+            </motion.button>
+            <a
+              href={project.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-ghost flex items-center gap-2"
+              aria-label="View source code"
+            >
+              <Github className="h-4 w-4" />
+              Code
+            </a>
+          </div>
+        </motion.article>
       </div>
 
-      {/* Featured Glow */}
-      {project.featured && (
-        <motion.div
-          className="absolute inset-0 pointer-events-none"
-          style={{ background: `linear-gradient(90deg, ${project.color.primary}10, transparent, ${project.color.secondary}10)` }}
-          animate={{ opacity: [0.2, 0.5, 0.2] }}
-          transition={{ duration: 4, repeat: Infinity }}
-        />
-      )}
+      {/* Visual Column — Video + Timeline Node */}
+      <div className={cn(
+        "relative flex-1 min-w-0 lg:w-1/2 flex flex-col",
+        isEven ? "" : ""
+      )}>
+        {/* Timeline Connector & Node */}
+        <div className="absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-px z-10" 
+          style={{ background: 'linear-gradient(to bottom, transparent, rgba(212,114,58,0.3), transparent)' }} 
+        >
+          {/* Timeline Node */}
+          <div className="absolute top-8 lg:top-12 -translate-x-1/2 z-20">
+            <motion.div
+              className="relative flex items-center justify-center"
+              style={{ width: '48px', height: '48px' }}
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
+              whileHover={{ scale: 1.1 }}
+            >
+              {/* Outer Ring */}
+              <div className="absolute inset-0 rounded-full border-2" 
+                style={{ borderColor: project.color.primary, boxShadow: `0 0 20px ${project.color.primary}40` }} 
+              />
+              {/* Inner Dot */}
+              <div className="absolute inset-4 rounded-full" style={{ background: project.color.primary }} />
+              {/* Pulse Ring */}
+              <motion.div
+                className="absolute inset-0 rounded-full border-2" 
+                style={{ borderColor: project.color.primary }}
+                animate={{ scale: [1, 1.5], opacity: [0.5, 0] }}
+                transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
+              />
+              {/* Icon */}
+              <div className="relative z-10 text-2xl">{project.icon}</div>
+            </motion.div>
+            
+            {/* Project Label on Node */}
+            <div className="absolute left-full top-1/2 -translate-y-1/2 ml-4 whitespace-nowrap text-right lg:text-left">
+              <div className="font-bold text-white text-sm">{project.name}</div>
+              <div className="text-[10px] text-white/40 uppercase tracking-wide">{project.subtitle}</div>
+            </div>
+          </div>
+        </div>
 
-      {/* Expand Animation Overlay */}
-      {isExpanded && (
-        <motion.div
-          className="absolute inset-0 bg-black/50 z-10"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        />
-      )}
-    </motion.article>
+        {/* Video Preview */}
+        <div className="relative flex-1 min-h-[300px] lg:min-h-[400px] rounded-xl overflow-hidden surface-1">
+          {project.videoPoster && (
+            <div className="video-container">
+              <img 
+                src={project.videoPoster} 
+                alt={`${project.name} demo`}
+                className="video-poster w-full h-full object-cover"
+                loading="lazy"
+              />
+              {project.videoSrc && (
+                <video
+                  ref={videoRef}
+                  src={project.videoSrc}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  muted
+                  playsInline
+                  preload="metadata"
+                  onLoadedData={() => setVideoLoaded(true)}
+                  onError={(e) => console.error(`Video load error for ${project.name}:`, e)}
+                />
+              )}
+              {project.videoSrc && (
+                <motion.button
+                  onClick={() => {
+                    if (videoRef.current) {
+                      if (videoPlaying) {
+                        videoRef.current.pause()
+                        setVideoPlaying(false)
+                      } else {
+                        videoRef.current.play().catch(() => {})
+                        setVideoPlaying(true)
+                      }
+                    }
+                  }}
+                  className="video-play-btn"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  aria-label={`Play ${project.name} demo`}
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </motion.button>
+              )}
+              {!project.videoSrc && (
+                <div className="absolute inset-0 flex items-center justify-center text-white/30">
+                  <Video className="h-12 w-12" />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Skeleton while video loads */}
+          {!videoLoaded && project.videoSrc && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="skeleton w-16 h-16 rounded-full" />
+            </div>
+          )}
+
+          {/* Hover Play Overlay */}
+          {!videoPlaying && project.videoSrc && (
+            <motion.div
+              className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+              animate={{ opacity: hovered ? 1 : 0 }}
+            >
+              <motion.div
+                className="p-4 rounded-full bg-white/10 backdrop-blur border border-white/20 text-white"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+              >
+                <Play className="h-10 w-10 ml-1" />
+              </motion.div>
+            </motion.div>
+          )}
+
+          {/* Video Playing Controls */}
+          {videoPlaying && project.videoSrc && (
+            <div className="absolute bottom-4 left-4 right-4 flex justify-center gap-2 z-10">
+              <motion.button
+                onClick={() => { videoRef.current?.pause(); setVideoPlaying(false) }}
+                className="p-3 rounded-full bg-white/20 backdrop-blur border border-white/30 text-white"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                aria-label="Pause video"
+              >
+                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              </motion.button>
+            </div>
+          )}
+        </div>
+      </div>
+    </motion.div>
   )
 }
 
@@ -316,7 +407,7 @@ function ProjectCard({
 // PROJECT DETAIL MODAL
 // ============================================
 
-function ProjectDetail({ project, onClose }: { project: Project; onClose: () => void }) {
+function ProjectDetail({ project, onClose }: { project: ProjectType; onClose: () => void }) {
   const [activeTab, setActiveTab] = useState<'overview' | 'architecture' | 'tech' | 'challenges' | 'pros' | 'video'>('overview')
   const [videoPlaying, setVideoPlaying] = useState(false)
 
@@ -326,7 +417,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
     { id: 'tech', label: 'Tech Stack', icon: Cpu },
     { id: 'challenges', label: 'Challenges', icon: Zap },
     { id: 'pros', label: 'Pros & Use Cases', icon: Award },
-    { id: 'video', label: 'Live Demo', icon: Play },
+    { id: 'video', label: 'Video Demo', icon: Video },
   ]
 
   return (
@@ -341,7 +432,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
       aria-labelledby="project-detail-title"
     >
       <motion.div
-        className="relative w-full max-w-6xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#050810] border border-white/10"
+        className="relative w-full max-w-6xl max-h-[90vh] overflow-y-auto rounded-2xl surface-1"
         initial={{ opacity: 0, y: 20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -20, scale: 0.98 }}
@@ -349,9 +440,10 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 p-6 border-b border-white/10 bg-[#050810]/95 backdrop-blur">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 p-6 border-b border-white/5 bg-[var(--color-surface-1)]/95 backdrop-blur">
           <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium mb-3" style={{ background: `${project.color.primary}20`, borderColor: `${project.color.primary}40`, color: project.color.primary }}>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium mb-3" 
+              style={{ background: `${project.color.primary}20`, borderColor: `${project.color.primary}40`, color: project.color.primary }}>
               {project.category}
             </span>
             <h2 id="project-detail-title" className="text-3xl lg:text-4xl font-bold text-white mb-2 flex items-center gap-3">
@@ -361,13 +453,14 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
             <p className="text-lg font-medium" style={{ color: project.color.primary }}>
               {project.tagline}
             </p>
+            <p className="text-white/50 text-sm mt-1">{project.subtitle}</p>
           </div>
           <div className="flex items-center gap-2">
             <a
               href={project.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 hover:text-white transition-all"
+              className="p-2 rounded-xl surface-2 text-white/70 hover:text-white hover:bg-white/5 transition-all"
               aria-label="Live demo"
             >
               <Globe className="h-5 w-5" />
@@ -376,14 +469,14 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
               href={project.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 hover:text-white transition-all"
+              className="p-2 rounded-xl surface-2 text-white/70 hover:text-white hover:bg-white/5 transition-all"
               aria-label="Source code"
             >
               <Github className="h-5 w-5" />
             </a>
             <motion.button
               onClick={onClose}
-              className="p-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 hover:text-white transition-all"
+              className="p-2 rounded-xl surface-2 text-white/70 hover:text-white hover:bg-white/5 transition-all"
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               aria-label="Close project detail"
@@ -395,7 +488,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
 
         <div className="p-6 lg:p-8">
           {/* Tab Navigation */}
-          <div className="flex flex-wrap gap-2 mb-8 border-b border-white/10 pb-4">
+          <div className="flex flex-wrap gap-2 mb-8 border-b border-white/5 pb-4">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -403,8 +496,8 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                 className={cn(
                   "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all",
                   activeTab === tab.id
-                    ? "bg-white/10 text-white"
-                    : "text-white/60 hover:text-white hover:bg-white/5"
+                    ? "bg-white/5 text-white"
+                    : "text-white/60 hover:text-white hover:bg-white/3"
                 )}
               >
                 <tab.icon className="h-4 w-4" />
@@ -424,12 +517,12 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                 transition={{ duration: 0.3 }}
                 className="space-y-6"
               >
-                <div className="relative aspect-video rounded-xl overflow-hidden bg-black">
+                <div className="video-container">
                   {project.videoPoster && !videoPlaying && (
                     <img
                       src={project.videoPoster}
                       alt={`${project.name} demo`}
-                      className="w-full h-full object-cover"
+                      className="video-poster w-full h-full object-cover"
                     />
                   )}
                   {videoPlaying && project.videoSrc && (
@@ -444,12 +537,12 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                   {!videoPlaying && (
                     <motion.button
                       onClick={() => setVideoPlaying(true)}
-                      className="absolute inset-0 flex items-center justify-center bg-black/50 hover:bg-black/30 transition-colors"
+                      className="video-play-btn"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                     >
                       <div className="p-6 rounded-full bg-white/10 backdrop-blur border border-white/20 text-white">
-                        <Play className="h-10 w-10 ml-1" />
+                        <Play className="h-12 w-12 ml-1" />
                       </div>
                     </motion.button>
                   )}
@@ -463,7 +556,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                     href={project.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r text-white font-medium text-sm hover:opacity-90 transition-opacity"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-white font-medium text-sm hover:opacity-90 transition-opacity"
                     style={{ background: project.color.gradient }}
                   >
                     Try It Live
@@ -486,16 +579,16 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                   <h3 className="text-xl font-bold text-white mb-3">The System</h3>
                   <p className="text-white/70 leading-relaxed">{project.longDescription}</p>
                 </div>
-                <div className="grid md:grid-cols-3 gap-4 pt-6 border-t border-white/10">
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                <div className="grid md:grid-cols-3 gap-4 pt-6 border-t border-white/5">
+                  <div className="p-4 rounded-xl surface-2">
                     <p className="text-white/50 text-sm mb-1">Status</p>
                     <p className="font-semibold text-white">{project.status}</p>
                   </div>
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                  <div className="p-4 rounded-xl surface-2">
                     <p className="text-white/50 text-sm mb-1">Period</p>
                     <p className="font-semibold text-white">{project.period}</p>
                   </div>
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                  <div className="p-4 rounded-xl surface-2">
                     <p className="text-white/50 text-sm mb-1">Category</p>
                     <p className="font-semibold text-white">{project.category}</p>
                   </div>
@@ -513,7 +606,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                 className="space-y-6"
               >
                 <h3 className="text-xl font-bold text-white mb-4">System Architecture</h3>
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10 font-mono text-sm text-white/80 overflow-x-auto whitespace-pre">
+                <div className="p-4 rounded-xl surface-2 font-mono text-sm text-white/80 overflow-x-auto whitespace-pre">
                   {project.architecture}
                 </div>
               </motion.div>
@@ -531,7 +624,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                 <h3 className="text-xl font-bold text-white mb-4">Technology Stack</h3>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {(Object.entries(project.techStack) as [string, string[]][]).map(([category, techs]) => (
-                    <div key={category} className="p-4 rounded-xl bg-white/5 border border-white/10">
+                    <div key={category} className="p-4 rounded-xl surface-2">
                       <h4 className="font-semibold text-white mb-3 flex items-center gap-2">
                         <span className="text-lg">{category.charAt(0).toUpperCase() + category.slice(1)}</span>
                       </h4>
@@ -539,7 +632,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                         {techs.map((tech) => (
                           <span
                             key={tech}
-                            className="px-2.5 py-1 rounded bg-white/5 border border-white/10 text-xs text-white/70 hover:text-purple-400 hover:border-purple-500/50 transition-colors"
+                            className="px-2.5 py-1 rounded surface-3 text-xs text-white/70 hover:text-white hover:border-white/10 transition-all border border-white/5"
                           >
                             {tech}
                           </span>
@@ -568,7 +661,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                   {project.challenges.map((challenge, i) => (
                     <motion.li
                       key={i}
-                      className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10 text-white/70"
+                      className="flex items-start gap-3 p-4 rounded-xl surface-2 text-white/70"
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.05 }}
@@ -581,18 +674,18 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                   ))}
                 </ul>
 
-                <div className="pt-6 border-t border-white/10">
+                <div className="pt-6 border-t border-white/5">
                   <h4 className="text-lg font-bold text-white mb-4">Key Learnings</h4>
                   <ul className="space-y-3">
                     {project.learnings.map((learning, i) => (
                       <motion.li
                         key={i}
-                        className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10 text-white/70"
+                        className="flex items-start gap-3 p-4 rounded-xl surface-2 text-white/70"
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: i * 0.05 }}
                       >
-                        <div className="flex-shrink-0 mt-0.5 text-emerald-400">
+                        <div className="flex-shrink-0 mt-0.5 text-[var(--color-copper-500)]">
                           <Check className="h-5 w-5" />
                         </div>
                         <span>{learning}</span>
@@ -621,7 +714,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                     {project.pros.map((pro, i) => (
                       <motion.li
                         key={i}
-                        className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10 text-white/70"
+                        className="flex items-start gap-3 p-4 rounded-xl surface-2 text-white/70"
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: i * 0.05 }}
@@ -643,7 +736,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
                     {project.useCases.map((useCase, i) => (
                       <motion.li
                         key={i}
-                        className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10 text-white/70"
+                        className="flex items-start gap-3 p-4 rounded-xl surface-2 text-white/70"
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: i * 0.05 }}
@@ -661,7 +754,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
           </AnimatePresence>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap gap-4 pt-6 border-t border-white/10">
+          <div className="flex flex-wrap gap-4 pt-6 border-t border-white/5">
             <a
               href={project.liveUrl}
               target="_blank"
@@ -676,7 +769,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
               href={project.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 border border-white/10 text-white font-semibold text-sm hover:bg-white/10 hover:border-white/20 transition-all"
+              className="flex items-center gap-2 px-6 py-3 rounded-xl surface-2 text-white font-semibold text-sm hover:bg-white/5 hover:border-white/10 transition-all border border-white/5"
             >
               <Github className="h-5 w-5" />
               Source Code
@@ -685,7 +778,7 @@ function ProjectDetail({ project, onClose }: { project: Project; onClose: () => 
               href={project.docsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 border border-white/10 text-white/70 font-semibold text-sm hover:bg-white/10 hover:border-white/20 transition-all"
+              className="flex items-center gap-2 px-6 py-3 rounded-xl surface-2 text-white/70 font-semibold text-sm hover:bg-white/5 hover:border-white/10 transition-all border border-white/5"
             >
               <Code className="h-5 w-5" />
               Documentation

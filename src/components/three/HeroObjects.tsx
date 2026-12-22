@@ -8,7 +8,7 @@ import * as THREE from "three"
 import { cn } from "@/lib/utils"
 
 // ============================================
-// SHADERS
+// SHADERS — Structural Wireframe / Blueprint Aesthetic
 // ============================================
 
 const vertexShader = `
@@ -116,7 +116,7 @@ const fragmentShader = `
   vec3 iridescence(float thickness, vec3 viewDir, vec3 normal) {
     float cosTheta = dot(viewDir, normal);
     float sinTheta = sqrt(1.0 - cosTheta * cosTheta);
-    float n = 1.33; // refractive index
+    float n = 1.33;
     float phase = 2.0 * 3.14159 * n * thickness * cosTheta;
     
     vec3 color = vec3(0.0);
@@ -130,28 +130,69 @@ const fragmentShader = `
     vec3 viewDir = normalize(cameraPosition - vWorldPosition);
     float fresnelTerm = fresnel(viewDir, vNormal, 3.0);
     
-    // Base color with gradient
     float gradient = vUv.y * 0.5 + vWorldPosition.y * 0.1;
     vec3 baseColor = mix(uColorA, uColorB, gradient);
     baseColor = mix(baseColor, uColorC, sin(uTime * 0.5 + vWorldPosition.x * 2.0) * 0.5 + 0.5);
     
-    // Iridescence
     float thickness = 200.0 + sin(vWorldPosition.x * 5.0 + uTime) * 100.0;
     vec3 iridescentColor = iridescence(thickness, viewDir, vNormal) * uIridescence * fresnelTerm;
     
-    // Rim lighting
     vec3 rimColor = vec3(1.0, 0.9, 0.7) * fresnelTerm * 0.4;
     
-    // Subsurface scattering simulation
     float sss = pow(1.0 - max(dot(-viewDir, vNormal), 0.0), 2.0) * 0.15;
     vec3 sssColor = uColorC * sss;
     
     vec3 finalColor = baseColor + iridescentColor + rimColor + sssColor;
     
-    // Gamma correction
     finalColor = pow(finalColor, vec3(1.0/2.2));
     
     gl_FragColor = vec4(finalColor, 1.0);
+  }
+`
+
+// Wireframe Shader — Blueprint Style
+const wireframeVertexShader = `
+  varying vec2 vUv;
+  varying vec3 vWorldPosition;
+  varying vec3 vNormal;
+  
+  uniform float uTime;
+  
+  void main() {
+    vUv = uv;
+    vNormal = normalize(normalMatrix * normal);
+    vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+  }
+`
+
+const wireframeFragmentShader = `
+  varying vec2 vUv;
+  varying vec3 vWorldPosition;
+  varying vec3 vNormal;
+  
+  uniform float uTime;
+  uniform vec3 uColor;
+  
+  void main() {
+    vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+    float fresnel = pow(1.0 - max(dot(viewDir, vNormal), 0.0), 2.0);
+    
+    // Grid pattern
+    float grid = step(0.95, max(fract(vWorldPosition.x * 5.0), fract(vWorldPosition.y * 5.0), fract(vWorldPosition.z * 5.0)));
+    
+    // Animated scanline
+    float scanline = sin(vWorldPosition.y * 10.0 - uTime * 2.0) * 0.5 + 0.5;
+    float scan = smoothstep(0.5, 0.52, scanline) * 0.3;
+    
+    vec3 color = uColor * (grid * 0.8 + scan * 0.5 + fresnel * 0.3);
+    float alpha = grid * 0.6 + scan * 0.4 + fresnel * 0.4;
+    
+    // Distance fade
+    float dist = length(vWorldPosition);
+    alpha *= smoothstep(25.0, 10.0, dist);
+    
+    gl_FragColor = vec4(color, alpha);
   }
 `
 
@@ -171,9 +212,9 @@ interface PremiumMaterialProps {
 }
 
 export function PremiumMaterial({
-  colorA = "#0a0f1a",
-  colorB = "#1a2a4a",
-  colorC = "#00d4ff",
+  colorA = "#0a0d12",
+  colorB = "#141c28",
+  colorC = "#d4723a",
   noiseScale = 1.5,
   displacement = 0.15,
   iridescence = 0.6,
@@ -183,7 +224,6 @@ export function PremiumMaterial({
   const timeRef = useRef(0)
   const materialRef = useRef<THREE.ShaderMaterial | null>(null)
 
-  // Use a primitive to hold the shader material and update it
   return (
     <primitive
       ref={materialRef}
@@ -216,96 +256,352 @@ export function PremiumMaterial({
   )
 }
 
-// ============================================
-// GEOMETRIC OBJECTS
-// ============================================
-
-interface FloatingObjectProps {
-  position: [number, number, number]
-  scale?: number
-  geometryType: "icosahedron" | "octahedron" | "tetrahedron" | "torus" | "sphere"
-  colorA?: string
-  colorB?: string
-  colorC?: string
-  rotationSpeed?: [number, number, number]
-  floatAmplitude?: number
-  floatSpeed?: number
-  index: number
-}
-
-const geometries = {
-  icosahedron: new THREE.IcosahedronGeometry(1, 1),
-  octahedron: new THREE.OctahedronGeometry(1, 1),
-  tetrahedron: new THREE.TetrahedronGeometry(1, 1),
-  torus: new THREE.TorusGeometry(1, 0.35, 16, 32),
-  sphere: new THREE.SphereGeometry(1, 32, 32),
-}
-
-function FloatingObject({
-  position,
-  scale = 1,
-  geometryType,
-  colorA,
-  colorB,
-  colorC,
-  rotationSpeed = [0.1, 0.2, 0.05] as [number, number, number],
-  floatAmplitude = 0.5,
-  floatSpeed = 1,
-  index,
-}: FloatingObjectProps) {
-  const meshRef = useRef<THREE.Mesh>(null)
-  const [hovered, setHovered] = useState(false)
-  const basePosition = useRef<[number, number, number]>(position)
+function WireframeMaterial({ color = "#d4723a", timeScale = 1 }: { color?: string; timeScale?: number }) {
   const timeRef = useRef(0)
-
-  useFrame(() => {
-    if (!meshRef.current) return
-    
-    timeRef.current += 1 / 60
-    
-    // Floating animation
-    meshRef.current.position.y = basePosition.current[1] + Math.sin(timeRef.current * floatSpeed + index) * floatAmplitude
-    meshRef.current.position.x = basePosition.current[0] + Math.cos(timeRef.current * floatSpeed * 0.7 + index * 2) * floatAmplitude * 0.3
-    meshRef.current.position.z = basePosition.current[2] + Math.sin(timeRef.current * floatSpeed * 1.3 + index * 3) * floatAmplitude * 0.2
-    
-    // Rotation
-    meshRef.current.rotation.x += rotationSpeed[0] * 0.01
-    meshRef.current.rotation.y += rotationSpeed[1] * 0.01
-    meshRef.current.rotation.z += rotationSpeed[2] * 0.01
-    
-    // Hover scale
-    const targetScale = hovered ? scale * 1.15 : scale
-    meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1)
-  })
+  const materialRef = useRef<THREE.ShaderMaterial | null>(null)
 
   return (
-    <mesh
-      ref={meshRef}
-      position={position}
-      scale={scale}
-      onPointerOver={() => setHovered(true)}
-      onPointerOut={() => setHovered(false)}
-      castShadow
-      receiveShadow
+    <primitive
+      ref={materialRef}
+      object={new THREE.ShaderMaterial({
+        vertexShader: wireframeVertexShader,
+        fragmentShader: wireframeFragmentShader,
+        uniforms: {
+          uTime: { value: 0 },
+          uColor: { value: new THREE.Color(color) },
+        },
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })}
     >
-      <primitive object={geometries[geometryType]} />
-      <PremiumMaterial
-        colorA={colorA}
-        colorB={colorB}
-        colorC={colorC}
-        noiseScale={1.2 + index * 0.3}
-        displacement={0.12 + index * 0.03}
-        iridescence={0.5 + index * 0.1}
+      {(material: THREE.ShaderMaterial) => {
+        useFrame(() => {
+          material.uniforms.uTime.value = timeRef.current
+          timeRef.current += timeScale / 60
+        })
+        return null
+      }}
+    </primitive>
+  )
+}
+
+// ============================================
+// STRUCTURAL GEOMETRIES — Civil Engineering Aesthetic
+// ============================================
+
+// Truss Element — Basic structural member
+function TrussElement({ 
+  start = [0, 0, 0], 
+  end = [1, 0, 0], 
+  radius = 0.04, 
+  color = "#d4723a",
+  opacity = 0.6,
+  animated = false 
+}: { 
+  start: [number, number, number]
+  end: [number, number, number]
+  radius?: number
+  color?: string
+  opacity?: number
+  animated?: boolean
+}) {
+  const mid: [number, number, number] = [
+    (start[0] + end[0]) / 2,
+    (start[1] + end[1]) / 2,
+    (start[2] + end[2]) / 2,
+  ]
+  const length = Math.sqrt(
+    (end[0] - start[0]) ** 2 + 
+    (end[1] - start[1]) ** 2 + 
+    (end[2] - start[2]) ** 2
+  )
+  const dir: [number, number, number] = [
+    (end[0] - start[0]) / length,
+    (end[1] - start[1]) / length,
+    (end[2] - start[2]) / length,
+  ]
+  
+  // Calculate rotation to align cylinder with direction
+  const up: [number, number, number] = [0, 1, 0]
+  const axis: [number, number, number] = [
+    dir[1] * up[2] - dir[2] * up[1],
+    dir[2] * up[0] - dir[0] * up[2],
+    dir[0] * up[1] - dir[1] * up[0],
+  ]
+  const axisLen = Math.sqrt(axis[0]**2 + axis[1]**2 + axis[2]**2)
+  const angle = Math.acos(Math.max(-1, Math.min(1, dir[1])))
+  
+  return (
+    <mesh
+      position={mid}
+      rotation={axisLen > 0.001 ? [-axis[2] / axisLen * angle, 0, axis[0] / axisLen * angle] : [0, 0, 0]}
+      scale={[1, length, 1]}
+    >
+      <cylinderGeometry args={[radius, radius, 1, 8, 1, true]} />
+      <meshBasicMaterial 
+        color={color} 
+        transparent 
+        opacity={opacity} 
+        side={THREE.DoubleSide}
+        blending={THREE.AdditiveBlending}
       />
     </mesh>
   )
 }
 
-// ============================================
-// PARTICLE FIELD
-// ============================================
+// Node / Joint — Connection point
+function StructuralNode({ 
+  position = [0, 0, 0], 
+  size = 0.08, 
+  color = "#d4723a",
+  opacity = 0.8,
+  pulsing = false 
+}: { 
+  position: [number, number, number]
+  size?: number
+  color?: string
+  opacity?: number
+  pulsing?: boolean
+}) {
+  const timeRef = useRef(0)
+  const scaleRef = useRef(1)
+  
+  useFrame(() => {
+    if (pulsing) {
+      timeRef.current += 1 / 60
+      scaleRef.current = 1 + Math.sin(timeRef.current * 2) * 0.15
+    }
+  })
 
-function ParticleField({ count = 2000 }: { count?: number }) {
+  return (
+    <mesh
+      position={position}
+      scale={pulsing ? scaleRef.current : size}
+    >
+      <sphereGeometry args={[size, 16, 16]} />
+      <meshBasicMaterial 
+        color={color} 
+        transparent 
+        opacity={opacity} 
+        side={THREE.DoubleSide}
+        blending={THREE.AdditiveBlending}
+      />
+    </mesh>
+  )
+}
+
+// Grid Floor — Blueprint Grid
+function BlueprintGrid({ 
+  size = 20, 
+  divisions = 20, 
+  color = "#d4723a",
+  opacity = 0.15 
+}: { 
+  size?: number
+  divisions?: number
+  color?: string
+  opacity?: number
+}) {
+  const timeRef = useRef(0)
+  const materialRef = useRef<THREE.ShaderMaterial>(null)
+
+  return (
+    <mesh
+      rotation={[-Math.PI / 2, 0, 0]}
+      position={[0, -2, 0]}
+      scale={size}
+    >
+      <planeGeometry args={[size, size, divisions, divisions]} />
+      <primitive
+        ref={materialRef}
+        object={new THREE.ShaderMaterial({
+          vertexShader: `
+            varying vec2 vUv;
+            varying vec3 vWorldPosition;
+            void main() {
+              vUv = uv;
+              vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+              gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            varying vec2 vUv;
+            varying vec3 vWorldPosition;
+            uniform float uTime;
+            uniform vec3 uColor;
+            
+            void main() {
+              float gridSize = 1.0;
+              vec2 grid = abs(fract(vWorldPosition.xz / gridSize) - 0.5);
+              float line = step(max(grid.x, grid.y), 0.02);
+              
+              float pulse = sin(vWorldPosition.x * 2.0 + uTime) * 0.5 + 0.5;
+              float pulse2 = sin(vWorldPosition.z * 2.0 - uTime * 1.5) * 0.5 + 0.5;
+              float glow = smoothstep(0.02, 0.06, max(grid.x, grid.y)) * (pulse * pulse2) * 0.3;
+              
+              vec3 color = uColor * (line + glow);
+              float alpha = (line * 0.8 + glow * 0.4);
+              
+              float dist = length(vWorldPosition.xz);
+              alpha *= smoothstep(15.0, 5.0, dist);
+              
+              gl_FragColor = vec4(color, alpha * 0.3);
+            }
+          `,
+          uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color("#d4723a") } },
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })}
+      >
+        {(material: THREE.ShaderMaterial) => {
+          useFrame(() => {
+            if (material) material.uniforms.uTime.value = timeRef.current++
+          })
+          return null
+        }}
+      </primitive>
+    </mesh>
+  )
+}
+
+// Floating Structural Elements
+function FloatingStructure({
+  position = [0, 0, 0] as [number, number, number],
+  scale = 1,
+  type = "truss",
+  color = "#d4723a",
+  rotationSpeed = [0.05, 0.1, 0.03] as [number, number, number],
+  floatAmplitude = 0.3,
+  floatSpeed = 0.7,
+  index = 0,
+}: {
+  position: [number, number, number]
+  scale?: number
+  type: "truss" | "frame" | "tower" | "bridge"
+  color?: string
+  rotationSpeed?: [number, number, number]
+  floatAmplitude?: number
+  floatSpeed?: number
+  index: number
+}) {
+  const groupRef = useRef<THREE.Group>(null)
+  const basePosition = useRef(position)
+  const timeRef = useRef(0)
+
+  useFrame(() => {
+    if (!groupRef.current) return
+    
+    timeRef.current += 1 / 60
+    
+    // Subtle floating
+    groupRef.current.position.y = basePosition.current[1] + Math.sin(timeRef.current * floatSpeed + index) * floatAmplitude
+    groupRef.current.position.x = basePosition.current[0] + Math.cos(timeRef.current * floatSpeed * 0.7 + index * 2) * floatAmplitude * 0.2
+    groupRef.current.position.z = basePosition.current[2] + Math.sin(timeRef.current * floatSpeed * 1.3 + index * 3) * floatAmplitude * 0.15
+    
+    // Slow rotation
+    groupRef.current.rotation.x += rotationSpeed[0] * 0.005
+    groupRef.current.rotation.y += rotationSpeed[1] * 0.005
+    groupRef.current.rotation.z += rotationSpeed[2] * 0.005
+  })
+
+  // Generate structure geometry based on type
+  const createStructure = () => {
+    const elements = []
+    const s = scale
+    
+    switch (type) {
+      case "truss":
+        // Warren truss pattern
+        for (let i = 0; i < 4; i++) {
+          const x = (i - 1.5) * s * 0.6
+          elements.push(
+            <TrussElement key={`v${i}`} start={[x, -s*0.5, 0]} end={[x, s*0.5, 0]} color="#d4723a" />
+          )
+          if (i < 3) {
+            elements.push(
+              <TrussElement key={`d${i}`} start={[(i-1.5)*s*0.6, -s*0.5, 0]} end={[(i-0.5)*s*0.6, s*0.5, 0]} color="#d4723a" />
+            )
+          }
+        }
+        // Top and bottom chords
+        elements.push(
+          <TrussElement start={[-1.5*s*0.6, -s*0.5, 0]} end={[1.5*s*0.6, -s*0.5, 0]} color="#d4723a" />
+        )
+        elements.push(
+          <TrussElement start={[-1.5*s*0.6, s*0.5, 0]} end={[1.5*s*0.6, s*0.5, 0]} color="#d4723a" />
+        )
+        break
+        
+      case "frame":
+        // Portal frame
+        elements.push(
+          <TrussElement start={[-s, -s, 0]} end={[-s, s, 0]} color="#d4723a" />,
+          <TrussElement start={[s, -s, 0]} end={[s, s, 0]} color="#d4723a" />,
+          <TrussElement start={[-s, s, 0]} end={[s, s, 0]} color="#d4723a" />,
+          // Diagonals
+          <TrussElement start={[-s, -s, 0]} end={[0, 0, 0]} color="#d4723a" />,
+          <TrussElement start={[0, 0, 0]} end={[s, s, 0]} color="#d4723a" />,
+        )
+        break
+        
+      case "tower":
+        // Lattice tower
+        for (let level = 0; level < 4; level++) {
+          const y = (level - 1.5) * s * 0.6
+          const levelSize = s * (1 - level * 0.15)
+          // Horizontal members
+          elements.push(
+            <TrussElement start={[-levelSize, y, -levelSize]} end={[levelSize, y, -levelSize]} color="#d4723a" />,
+            <TrussElement start={[levelSize, y, -levelSize]} end={[levelSize, y, levelSize]} color="#d4723a" />,
+            <TrussElement start={[levelSize, y, levelSize]} end={[-levelSize, y, levelSize]} color="#d4723a" />,
+            <TrussElement start={[-levelSize, y, levelSize]} end={[-levelSize, y, -levelSize]} color="#d4723a" />,
+          )
+          // Verticals
+          if (level < 3) {
+            elements.push(
+              <TrussElement start={[-levelSize, y, -levelSize]} end={[-levelSize*(1-0.15), y+s*0.6, -levelSize*(1-0.15)]} color="#d4723a" />,
+              <TrussElement start={[levelSize, y, -levelSize]} end={[levelSize*(1-0.15), y+s*0.6, -levelSize*(1-0.15)]} color="#d4723a" />,
+              <TrussElement start={[levelSize, y, levelSize]} end={[levelSize*(1-0.15), y+s*0.6, levelSize*(1-0.15)]} color="#d4723a" />,
+              <TrussElement start={[-levelSize, y, levelSize]} end={[-levelSize*(1-0.15), y+s*0.6, levelSize*(1-0.15)]} color="#d4723a" />,
+            )
+          }
+        }
+        break
+        
+      case "bridge":
+        // Cable-stayed bridge
+        elements.push(
+          // Deck
+          <TrussElement start={[-s*2, 0, 0]} end={[s*2, 0, 0]} radius={0.03} color="#d4723a" />,
+          // Tower
+          <TrussElement start={[-s*0.5, -s, 0]} end={[-s*0.5, s, 0]} color="#d4723a" />,
+          <TrussElement start={[s*0.5, -s, 0]} end={[s*0.5, s, 0]} color="#d4723a" />,
+          // Cables
+          <TrussElement start={[-s*0.5, s, 0]} end={[-s*1.5, 0, 0]} radius={0.015} color="#f5a61a" opacity={0.5} />,
+          <TrussElement start={[-s*0.5, s, 0]} end={[-s*0.5, 0, 0]} radius={0.015} color="#f5a61a" opacity={0.5} />,
+          <TrussElement start={[-s*0.5, s, 0]} end={[0, 0, 0]} radius={0.015} color="#f5a61a" opacity={0.5} />,
+          <TrussElement start={[s*0.5, s, 0]} end={[s*1.5, 0, 0]} radius={0.015} color="#f5a61a" opacity={0.5} />,
+          <TrussElement start={[s*0.5, s, 0]} end={[s*0.5, 0, 0]} radius={0.015} color="#f5a61a" opacity={0.5} />,
+          <TrussElement start={[s*0.5, s, 0]} end={[0, 0, 0]} radius={0.015} color="#f5a61a" opacity={0.5} />,
+        )
+        break
+    }
+    
+    return elements
+  }
+
+  return (
+    <group ref={groupRef} position={position} scale={scale}>
+      {createStructure()}
+    </group>
+  )
+}
+
+// Particle Field — Dust/Specs
+function ParticleField({ count = 1500 }: { count?: number }) {
   const positionsRef = useRef<Float32Array | null>(null)
   const colorsRef = useRef<Float32Array | null>(null)
   const sizesRef = useRef<Float32Array | null>(null)
@@ -334,11 +630,11 @@ function ParticleField({ count = 2000 }: { count?: number }) {
       
       // Vertical drift
       positions[i3 + 1] += velocities[i]
-      if (positions[i3 + 1] > 15) positions[i3 + 1] = -15
-      if (positions[i3 + 1] < -15) positions[i3 + 1] = 15
+      if (positions[i3 + 1] > 12) positions[i3 + 1] = -12
+      if (positions[i3 + 1] < -12) positions[i3 + 1] = 12
       
       // Size pulsing
-      sizes[i] = 0.5 + Math.sin(timeRef.current * 2 + i * 0.1) * 0.3
+      sizes[i] = 0.3 + Math.sin(timeRef.current * 1.5 + i * 0.1) * 0.2
     }
     
     pointsRef.current.geometry.attributes.position.needsUpdate = true
@@ -354,25 +650,30 @@ function ParticleField({ count = 2000 }: { count?: number }) {
     sizesRef.current = new Float32Array(count)
     velocitiesRef.current = new Float32Array(count)
     
+    const palette = [
+      new THREE.Color("#d4723a"),
+      new THREE.Color("#4aa686"),
+      new THREE.Color("#f5a61a"),
+      new THREE.Color("#426e9e"),
+    ]
+    
     for (let i = 0; i < count; i++) {
       const i3 = i * 3
-      const radius = 5 + Math.random() * 15
+      const radius = 4 + Math.random() * 12
       const theta = Math.random() * Math.PI * 2
       const phi = Math.acos(2 * Math.random() - 1)
       
       positionsRef.current[i3] = radius * Math.sin(phi) * Math.cos(theta)
-      positionsRef.current[i3 + 1] = (Math.random() - 0.5) * 30
+      positionsRef.current[i3 + 1] = (Math.random() - 0.5) * 20
       positionsRef.current[i3 + 2] = radius * Math.sin(phi) * Math.sin(theta)
       
-      // Color gradient
-      const color = new THREE.Color()
-      color.setHSL(0.55 + Math.random() * 0.15, 0.8, 0.4 + Math.random() * 0.3)
+      const color = palette[Math.floor(Math.random() * palette.length)]
       colorsRef.current[i3] = color.r
       colorsRef.current[i3 + 1] = color.g
       colorsRef.current[i3 + 2] = color.b
       
-      sizesRef.current[i] = 0.3 + Math.random() * 0.7
-      velocitiesRef.current[i] = (Math.random() - 0.5) * 0.02
+      sizesRef.current[i] = 0.2 + Math.random() * 0.5
+      velocitiesRef.current[i] = (Math.random() - 0.5) * 0.015
     }
   }
 
@@ -387,7 +688,7 @@ function ParticleField({ count = 2000 }: { count?: number }) {
         size={1}
         vertexColors
         transparent
-        opacity={0.6}
+        opacity={0.5}
         sizeAttenuation
         depthWrite={false}
         blending={THREE.AdditiveBlending}
@@ -397,381 +698,200 @@ function ParticleField({ count = 2000 }: { count?: number }) {
 }
 
 // ============================================
-// GRID GROUND
-// ============================================
-
-function GridGround() {
-  const timeRef = useRef(0)
-  const materialRef = useRef<THREE.ShaderMaterial>(null)
-
-  const gridVertexShader = `
-    varying vec2 vUv;
-    varying vec3 vWorldPosition;
-    void main() {
-      vUv = uv;
-      vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
-      gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
-    }
-  `
-
-  const gridFragmentShader = `
-    varying vec2 vUv;
-    varying vec3 vWorldPosition;
-    uniform float uTime;
-    
-    void main() {
-      float gridSize = 2.0;
-      vec2 grid = abs(fract(vWorldPosition.xz / gridSize) - 0.5);
-      float line = step(max(grid.x, grid.y), 0.02);
-      
-      // Animated glow lines
-      float pulse = sin(vWorldPosition.x * 0.5 + uTime) * 0.5 + 0.5;
-      float pulse2 = sin(vWorldPosition.z * 0.5 - uTime * 0.7) * 0.5 + 0.5;
-      float glow = smoothstep(0.02, 0.08, max(grid.x, grid.y)) * (pulse * pulse2) * 0.3;
-      
-      vec3 color = mix(vec3(0.02, 0.05, 0.1), vec3(0.0, 0.5, 1.0), line + glow);
-      float alpha = line * 0.8 + glow * 0.4;
-      
-      // Fade with distance
-      float dist = length(vWorldPosition.xz);
-      alpha *= smoothstep(30.0, 10.0, dist);
-      
-      gl_FragColor = vec4(color, alpha);
-    }
-  `
-
-  return (
-    <mesh
-      rotation={[-Math.PI / 2, 0, 0]}
-      position={[0, -3, 0]}
-      scale={50}
-    >
-      <planeGeometry />
-      <primitive
-        ref={materialRef}
-        object={new THREE.ShaderMaterial({
-          vertexShader: gridVertexShader,
-          fragmentShader: gridFragmentShader,
-          uniforms: { uTime: { value: 0 } },
-          transparent: true,
-          side: THREE.DoubleSide,
-        })}
-      >
-        {(material: THREE.ShaderMaterial) => {
-          useFrame(() => {
-            if (material) material.uniforms.uTime.value = timeRef.current++
-          })
-          return null
-        }}
-      </primitive>
-    </mesh>
-  )
-}
-
-// ============================================
-// HERO SCENE
+// HERO SCENE — Structural Blueprint Environment
 // ============================================
 
 export function HeroScene() {
-  const objects = [
+  const structures = [
     {
-      position: [-4, 1, -2] as [number, number, number],
-      scale: 1.8,
-      geometryType: "icosahedron" as const,
-      colorA: "#0a1628",
-      colorB: "#1a3a5c",
-      colorC: "#00d4ff",
-      rotationSpeed: [0.08, 0.15, 0.03] as [number, number, number],
-      floatAmplitude: 0.6,
-      floatSpeed: 0.8,
+      position: [-5, 1, -3] as [number, number, number],
+      scale: 1.5,
+      type: "tower" as const,
+      color: "#d4723a",
+      rotationSpeed: [0.03, 0.08, 0.02] as [number, number, number],
+      floatAmplitude: 0.4,
+      floatSpeed: 0.6,
       index: 0,
     },
     {
-      position: [3.5, 0.5, 1.5] as [number, number, number],
-      scale: 1.3,
-      geometryType: "octahedron" as const,
-      colorA: "#1a0a28",
-      colorB: "#3a1a5c",
-      colorC: "#d400ff",
-      rotationSpeed: [0.12, 0.05, 0.1] as [number, number, number],
-      floatAmplitude: 0.4,
-      floatSpeed: 1.2,
+      position: [4, 0.5, 2] as [number, number, number],
+      scale: 1.2,
+      type: "bridge" as const,
+      color: "#d4723a",
+      rotationSpeed: [0.06, 0.03, 0.04] as [number, number, number],
+      floatAmplitude: 0.3,
+      floatSpeed: 0.9,
       index: 1,
     },
     {
-      position: [-2, -0.5, 3] as [number, number, number],
-      scale: 1.1,
-      geometryType: "tetrahedron" as const,
-      colorA: "#0a281a",
-      colorB: "#1a5c3a",
-      colorC: "#00ff88",
-      rotationSpeed: [0.05, 0.18, 0.08] as [number, number, number],
-      floatAmplitude: 0.5,
-      floatSpeed: 1,
+      position: [-3, -0.5, 4] as [number, number, number],
+      scale: 1,
+      type: "frame" as const,
+      color: "#d4723a",
+      rotationSpeed: [0.02, 0.1, 0.04] as [number, number, number],
+      floatAmplitude: 0.35,
+      floatSpeed: 0.8,
       index: 2,
     },
     {
-      position: [4.5, 2, -1] as [number, number, number],
-      scale: 0.9,
-      geometryType: "torus" as const,
-      colorA: "#281a0a",
-      colorB: "#5c3a1a",
-      colorC: "#ffaa00",
-      rotationSpeed: [0.2, 0.1, 0.15] as [number, number, number],
-      floatAmplitude: 0.3,
-      floatSpeed: 1.5,
+      position: [5, 1.5, -2] as [number, number, number],
+      scale: 0.8,
+      type: "truss" as const,
+      color: "#d4723a",
+      rotationSpeed: [0.1, 0.05, 0.06] as [number, number, number],
+      floatAmplitude: 0.25,
+      floatSpeed: 1.1,
       index: 3,
     },
   ]
 
   return (
     <Canvas
-      camera={{ position: [0, 1.5, 8], fov: 45 }}
+      camera={{ position: [0, 1.5, 9], fov: 40 }}
       shadows
       gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
       style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}
     >
-      <color attach="background" args={["#050810"]} />
+      <color attach="background" args={["#0a0d12"]} />
       
-      <fog attach="fog" args={["#050810", 5, 35]} />
+      <fog attach="fog" args={["#0a0d12", 8, 40]} />
       
-      {/* Lights */}
-      <ambientLight intensity={0.3} color="#2a3a5a" />
+      {/* Lighting — Construction Site Lighting */}
+      <ambientLight intensity={0.25} color="#2a2420" />
       <directionalLight
-        position={[10, 15, 10]}
-        intensity={2}
-        color="#ffffff"
+        position={[12, 20, 10]}
+        intensity={1.8}
+        color="#fff8f0"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-far={50}
-        shadow-camera-left={-15}
-        shadow-camera-right={15}
-        shadow-camera-top={15}
-        shadow-camera-bottom={-15}
+        shadow-camera-left={-18}
+        shadow-camera-right={18}
+        shadow-camera-top={18}
+        shadow-camera-bottom={-18}
         shadow-bias={-0.0001}
       />
-      <directionalLight position={[-10, 10, -5]} intensity={0.8} color="#00d4ff" />
-      <pointLight position={[0, 5, 0]} intensity={1} color="#d400ff" distance={20} decay={2} />
-      <pointLight position={[5, -2, 5]} intensity={0.5} color="#00ff88" distance={15} decay={2} />
+      <directionalLight position={[-10, 12, -8]} intensity={0.6} color="#d4723a" />
+      <pointLight position={[0, 8, 0]} intensity={0.8} color="#d4723a" distance={25} decay={2} />
+      <pointLight position={[6, -2, 6]} intensity={0.4} color="#4aa686" distance={20} decay={2} />
+      <pointLight position={[-6, -2, -6]} intensity={0.3} color="#f5a61a" distance={20} decay={2} />
       
-      {/* Grid Ground */}
-      <GridGround />
+      {/* Blueprint Grid Floor */}
+      <BlueprintGrid size={30} divisions={30} color="#d4723a" opacity={0.12} />
       
-      {/* Particle Field */}
-      <ParticleField count={1500} />
+      {/* Particle Field — Construction Dust */}
+      <ParticleField count={1200} />
       
-      {/* Floating Objects */}
-      {objects.map((obj, i) => (
-        <FloatingObject key={i} {...obj} />
+      {/* Floating Structural Elements */}
+      {structures.map((obj, i) => (
+        <FloatingStructure key={i} {...obj} />
       ))}
       
-      {/* Orbit Controls for desktop */}
+      {/* Orbit Controls */}
       <OrbitControls
         enablePan={false}
         enableZoom={true}
-        minDistance={5}
-        maxDistance={20}
+        minDistance={6}
+        maxDistance={25}
         enableDamping
         dampingFactor={0.05}
-        rotateSpeed={0.3}
+        rotateSpeed={0.25}
         autoRotate
-        autoRotateSpeed={0.2}
+        autoRotateSpeed={0.15}
       />
     </Canvas>
   )
 }
 
 // ============================================
-// ANIMATED PROJECT PREVIEW GROUP
-// ============================================
-
-interface AnimatedPreviewGroupProps {
-  config: {
-    colorA: string
-    colorB: string
-    colorC: string
-    objects: Array<{
-      type: string
-      pos: [number, number, number]
-      scale: number[]
-    }>
-  }
-  hovered: boolean
-}
-
-function AnimatedPreviewGroup({ config, hovered }: AnimatedPreviewGroupProps) {
-  const groupRef = useRef<THREE.Group>(null)
-  const timeRef = useRef(0)
-
-  useFrame(() => {
-    timeRef.current += 1 / 60
-    if (groupRef.current) {
-      groupRef.current.rotation.y = Math.sin(timeRef.current * 0.5) * 0.3
-      groupRef.current.rotation.x = Math.cos(timeRef.current * 0.3) * 0.15
-      if (hovered) {
-        groupRef.current.scale.lerp(new THREE.Vector3(1.1, 1.1, 1.1), 0.1)
-      } else {
-        groupRef.current.scale.lerp(new THREE.Vector3(1, 1, 1), 0.1)
-      }
-    }
-  })
-
-  const createGeometry = (obj: any) => {
-    switch (obj.type) {
-      case "box":
-        return <boxGeometry args={obj.scale} />
-      case "cylinder":
-        return <cylinderGeometry args={[obj.scale[0], obj.scale[1], obj.scale[2], 32]} />
-      case "torus":
-        return <torusGeometry args={[obj.scale[0], obj.scale[1], 16, 32]} />
-      case "circle":
-        return <circleGeometry args={[obj.scale[0], 32]} />
-      case "triangle":
-        return <circleGeometry args={[obj.scale[0], 3]} />
-      default:
-        return <boxGeometry args={[1, 1, 1]} />
-    }
-  }
-
-  return (
-    <group ref={groupRef}>
-      {config.objects.map((obj, i) => (
-        <mesh
-          key={i}
-          position={obj.pos}
-          rotation={obj.type === "torus" ? [Math.PI / 2, 0, 0] : [0, 0, 0]}
-          castShadow
-          receiveShadow
-        >
-          {createGeometry(obj)}
-          <PremiumMaterial
-            colorA={config.colorA}
-            colorB={config.colorB}
-            colorC={config.colorC}
-            noiseScale={1.0}
-            displacement={0.05}
-            iridescence={0.3}
-            roughness={0.2}
-            metalness={0.6}
-          />
-        </mesh>
-      ))}
-    </group>
-  )
-}
-
-// ============================================
-// PROJECT CARD 3D PREVIEW
+// PROJECT CARD 3D PREVIEW — Structural Miniatures
 // ============================================
 
 interface ProjectPreviewProps {
-  type: "ecommerce" | "dashboard" | "mobile" | "api" | "realtime" | "design"
+  type: "sthapati" | "nirman" | "marg" | "setu"
   className?: string
 }
 
 export function ProjectPreview({ type, className }: ProjectPreviewProps) {
+  const groupRef = useRef<THREE.Group>(null)
+  const timeRef = useRef(0)
   const [hovered, setHovered] = useState(false)
 
   const configs = {
-    ecommerce: {
-      colorA: "#0a1a2e",
-      colorB: "#16213e",
-      colorC: "#0f3460",
-      accent: "#e94560",
-      objects: [
-        { type: "box", pos: [0, 0, 0] as [number, number, number], scale: [2, 1.5, 0.1] },
-        { type: "box", pos: [-0.7, 0.4, 0.15] as [number, number, number], scale: [0.5, 0.3, 0.05] },
-        { type: "box", pos: [0.7, 0.4, 0.15] as [number, number, number], scale: [0.5, 0.3, 0.05] },
-        { type: "box", pos: [0, -0.3, 0.15] as [number, number, number], scale: [1.2, 0.15, 0.05] },
-        { type: "cylinder", pos: [0, -0.7, 0] as [number, number, number], scale: [0.15, 0.15, 0.1] },
+    sthapati: {
+      color: "#d4723a",
+      accent: "#f5a61a",
+      structures: [
+        { type: "tower" as const, pos: [0, 0, 0] as [number, number, number], scale: 1.2 },
       ],
     },
-    dashboard: {
-      colorA: "#0d1b2a",
-      colorB: "#1b263b",
-      colorC: "#415a77",
-      accent: "#00b4d8",
-      objects: [
-        { type: "box", pos: [0, 0, 0] as [number, number, number], scale: [2.2, 1.6, 0.1] },
-        { type: "box", pos: [-0.9, 0.6, 0.1] as [number, number, number], scale: [0.6, 0.2, 0.05] },
-        { type: "box", pos: [-0.9, 0.2, 0.1] as [number, number, number], scale: [0.6, 0.12, 0.05] },
-        { type: "box", pos: [-0.9, -0.1, 0.1] as [number, number, number], scale: [0.6, 0.12, 0.05] },
-        { type: "box", pos: [0, 0.4, 0.1] as [number, number, number], scale: [0.9, 0.5, 0.05] },
-        { type: "box", pos: [0, -0.3, 0.1] as [number, number, number], scale: [0.9, 0.5, 0.05] },
+    nirman: {
+      color: "#426e9e",
+      accent: "#4aa686",
+      structures: [
+        { type: "frame" as const, pos: [0, 0, 0] as [number, number, number], scale: 1.2 },
       ],
     },
-    mobile: {
-      colorA: "#1a1a2e",
-      colorB: "#16213e",
-      colorC: "#0f3460",
-      accent: "#e94560",
-      objects: [
-        { type: "box", pos: [0, 0, 0] as [number, number, number], scale: [0.8, 1.6, 0.12] },
-        { type: "box", pos: [0, 0.6, 0.1] as [number, number, number], scale: [0.6, 0.1, 0.03] },
-        { type: "box", pos: [0, 0.3, 0.1] as [number, number, number], scale: [0.5, 0.3, 0.03] },
-        { type: "box", pos: [0, -0.1, 0.1] as [number, number, number], scale: [0.6, 0.4, 0.03] },
-        { type: "box", pos: [0, -0.55, 0.1] as [number, number, number], scale: [0.3, 0.08, 0.03] },
+    marg: {
+      color: "#f5a61a",
+      accent: "#d4723a",
+      structures: [
+        { type: "bridge" as const, pos: [0, 0, 0] as [number, number, number], scale: 1.5 },
       ],
     },
-    api: {
-      colorA: "#0a1628",
-      colorB: "#1a3a5c",
-      colorC: "#00d4ff",
-      accent: "#00ffff",
-      objects: [
-        { type: "cylinder", pos: [-1.2, 0, 0] as [number, number, number], scale: [0.4, 0.8, 0.4] },
-        { type: "cylinder", pos: [0, 0, 0] as [number, number, number], scale: [0.4, 1.2, 0.4] },
-        { type: "cylinder", pos: [1.2, 0, 0] as [number, number, number], scale: [0.4, 0.6, 0.4] },
-        { type: "torus", pos: [-1.2, 0, 0.6] as [number, number, number], scale: [0.2, 0.05] },
-        { type: "torus", pos: [0, 0, 0.8] as [number, number, number], scale: [0.2, 0.05] },
-        { type: "torus", pos: [1.2, 0, 0.5] as [number, number, number], scale: [0.2, 0.05] },
-      ],
-    },
-    realtime: {
-      colorA: "#0a1a0a",
-      colorB: "#1a3a1a",
-      colorC: "#00ff88",
-      accent: "#00ff88",
-      objects: [
-        { type: "box", pos: [0, 0, 0] as [number, number, number], scale: [2.5, 0.1, 1.5] },
-        { type: "box", pos: [-1, 0.4, 0] as [number, number, number], scale: [0.4, 0.8, 0.1] },
-        { type: "box", pos: [-0.3, 0.4, 0] as [number, number, number], scale: [0.4, 0.5, 0.1] },
-        { type: "box", pos: [0.4, 0.4, 0] as [number, number, number], scale: [0.4, 1.1, 0.1] },
-        { type: "box", pos: [1.1, 0.4, 0] as [number, number, number], scale: [0.4, 0.7, 0.1] },
-      ],
-    },
-    design: {
-      colorA: "#1a0a28",
-      colorB: "#3a1a5c",
-      colorC: "#d400ff",
-      accent: "#ff00ff",
-      objects: [
-        { type: "box", pos: [0, 0, 0] as [number, number, number], scale: [1.8, 1.8, 0.1] },
-        { type: "circle", pos: [0, 0, 0.15] as [number, number, number], scale: [0.7] },
-        { type: "circle", pos: [-0.5, 0.5, 0.2] as [number, number, number], scale: [0.25] },
-        { type: "circle", pos: [0.5, -0.5, 0.2] as [number, number, number], scale: [0.25] },
-        { type: "triangle", pos: [0, 0.7, 0.2] as [number, number, number], scale: [0.3] },
+    setu: {
+      color: "#4aa686",
+      accent: "#f5a61a",
+      structures: [
+        { type: "bridge" as const, pos: [0, 0, 0] as [number, number, number], scale: 1.3 },
+        { type: "frame" as const, pos: [0, -0.8, 0] as [number, number, number], scale: 0.8 },
       ],
     },
   }
 
   const config = configs[type]
 
+  useFrame(() => {
+    timeRef.current += 1 / 60
+    if (groupRef.current) {
+      groupRef.current.rotation.y = Math.sin(timeRef.current * 0.4) * 0.25
+      groupRef.current.rotation.x = Math.cos(timeRef.current * 0.25) * 0.1
+      if (hovered) {
+        groupRef.current.scale.lerp(new THREE.Vector3(1.08, 1.08, 1.08), 0.1)
+      } else {
+        groupRef.current.scale.lerp(new THREE.Vector3(1, 1, 1), 0.1)
+      }
+    }
+  })
+
   return (
     <Canvas
-      camera={{ position: [0, 0, 4], fov: 30 }}
+      camera={{ position: [0, 0.5, 3.5], fov: 35 }}
       gl={{ antialias: true, alpha: true }}
       style={{ width: "100%", height: "100%", borderRadius: "12px" }}
       className={cn("block", className)}
     >
       <color attach="background" args={["transparent"]} />
       
-      <ambientLight intensity={0.5} color="#ffffff" />
-      <directionalLight position={[2, 3, 4]} intensity={1.5} color="#ffffff" />
-      <pointLight position={[-2, 2, 2]} intensity={1} color={config.accent} />
+      <ambientLight intensity={0.4} color="#2a2420" />
+      <directionalLight position={[2, 4, 3]} intensity={1.8} color="#fff8f0" />
+      <pointLight position={[-2, 2, 2]} intensity={1.2} color={config.accent} />
       
-      <AnimatedPreviewGroup config={config} hovered={hovered} />
+      <group ref={groupRef}>
+        {config.structures.map((struct, i) => (
+          <FloatingStructure
+            key={i}
+            position={struct.pos}
+            scale={struct.scale}
+            type={struct.type}
+            color={config.color}
+            floatAmplitude={0}
+            floatSpeed={0}
+            index={i}
+          />
+        ))}
+      </group>
       
       <Html
         onPointerOver={() => setHovered(true)}
@@ -785,12 +905,12 @@ export function ProjectPreview({ type, className }: ProjectPreviewProps) {
 }
 
 // ============================================
-// SKILL ORB
+// SKILL ORB — Structural Nodes
 // ============================================
 
 interface SkillOrbProps {
   name: string
-  level: number // 0-1
+  level: number
   color: string
   index: number
   total: number
@@ -801,28 +921,44 @@ export function SkillOrb({ name, level, color, index, total }: SkillOrbProps) {
   const [hovered, setHovered] = useState(false)
   const timeRef = useRef(0)
   const angle = (index / total) * Math.PI * 2
-  const radius = 3
+  const radius = 3.5
 
   useFrame(() => {
     timeRef.current += 1 / 60
     if (!meshRef.current) return
     
     // Orbital motion
-    meshRef.current.position.x = Math.cos(angle + timeRef.current * 0.15) * radius
-    meshRef.current.position.z = Math.sin(angle + timeRef.current * 0.15) * radius
-    meshRef.current.position.y = Math.sin(timeRef.current * 0.8 + index) * 0.3
+    meshRef.current.position.x = Math.cos(angle + timeRef.current * 0.12) * radius
+    meshRef.current.position.z = Math.sin(angle + timeRef.current * 0.12) * radius
+    meshRef.current.position.y = Math.sin(timeRef.current * 0.6 + index) * 0.4
     
     // Rotation
-    meshRef.current.rotation.y += 0.005
-    meshRef.current.rotation.x += 0.003
+    meshRef.current.rotation.y += 0.003
+    meshRef.current.rotation.x += 0.002
     
     // Pulse on hover
-    const targetScale = hovered ? 1.3 : 1
+    const targetScale = hovered ? 1.25 : 1
     meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1)
   })
 
   return (
     <group>
+      {/* Orbital Ring */}
+      <mesh
+        position={[-Math.cos(angle) * radius * 0.05, 0, -Math.sin(angle) * radius * 0.05]}
+        rotation={[Math.PI / 2, 0, 0]}
+        scale={level}
+      >
+        <torusGeometry args={[radius, 0.015, 16, 128]} />
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={0.15}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+      
       {/* Orb */}
       <mesh
         ref={meshRef}
@@ -830,14 +966,14 @@ export function SkillOrb({ name, level, color, index, total }: SkillOrbProps) {
         onPointerOut={() => setHovered(false)}
         castShadow
       >
-        <sphereGeometry args={[0.5, 32, 32]} />
+        <sphereGeometry args={[0.55, 32, 32]} />
         <PremiumMaterial
           colorA={color}
           colorB={color}
-          colorC="#ffffff"
+          colorC="#fff8f0"
           noiseScale={2.0}
-          displacement={0.1 * level}
-          iridescence={0.7}
+          displacement={0.12 * level}
+          iridescence={0.5}
           roughness={0.05}
           metalness={0.9}
         />
@@ -845,15 +981,15 @@ export function SkillOrb({ name, level, color, index, total }: SkillOrbProps) {
       
       {/* Level Ring */}
       <mesh
-        position={[-Math.cos(angle) * radius * 0.1, 0, -Math.sin(angle) * radius * 0.1]}
+        position={[-Math.cos(angle) * radius * 0.12, 0, -Math.sin(angle) * radius * 0.12]}
         rotation={[Math.PI / 2, 0, 0]}
         scale={level}
       >
-        <torusGeometry args={[0.55, 0.02, 16, 64]} />
+        <torusGeometry args={[0.6, 0.02, 16, 64]} />
         <meshBasicMaterial
           color={color}
           transparent
-          opacity={0.6}
+          opacity={0.4}
           side={THREE.DoubleSide}
           blending={THREE.AdditiveBlending}
         />
@@ -862,12 +998,12 @@ export function SkillOrb({ name, level, color, index, total }: SkillOrbProps) {
       {/* Label */}
       <Html
         transform
-        position={[0, -1, 0]}
+        position={[0, -1.2, 0]}
         style={{ pointerEvents: "none" }}
       >
         <motion.div
-          className="text-center text-xs font-medium text-white/70 whitespace-nowrap"
-          style={{ textShadow: "0 0 20px currentColor" }}
+          className="text-center text-xs font-medium text-white/60 whitespace-nowrap"
+          style={{ textShadow: "0 0 15px currentColor" }}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: index * 0.1 }}
@@ -880,52 +1016,57 @@ export function SkillOrb({ name, level, color, index, total }: SkillOrbProps) {
 }
 
 // ============================================
-// SKILLS CONSTELLATION
+// SKILLS CONSTELLATION — Structural Network
 // ============================================
 
 export function SkillsConstellation() {
   const skills = [
-    { name: "React", level: 0.95, color: "#61dafb" },
-    { name: "TypeScript", level: 0.9, color: "#3178c6" },
-    { name: "Next.js", level: 0.9, color: "#000000" },
-    { name: "Three.js", level: 0.85, color: "#000000" },
-    { name: "Node.js", level: 0.85, color: "#339933" },
-    { name: "PostgreSQL", level: 0.8, color: "#4169e1" },
-    { name: "GraphQL", level: 0.8, color: "#e10098" },
-    { name: "Docker", level: 0.75, color: "#2496ed" },
-    { name: "AWS", level: 0.7, color: "#ff9900" },
-    { name: "Tailwind", level: 0.95, color: "#06b6d4" },
-    { name: "Framer Motion", level: 0.9, color: "#0055ff" },
-    { name: "Testing", level: 0.75, color: "#c21325" },
+    { name: "C / C++", level: 0.95, color: "#d4723a" },
+    { name: "Python", level: 0.9, color: "#426e9e" },
+    { name: "Java", level: 0.9, color: "#4aa686" },
+    { name: "TypeScript", level: 0.95, color: "#f5a61a" },
+    { name: "Go", level: 0.85, color: "#4aa686" },
+    { name: "Rust", level: 0.8, color: "#d4723a" },
+    { name: "Next.js / React", level: 0.95, color: "#4aa686" },
+    { name: "Tailwind CSS", level: 0.95, color: "#f5a61a" },
+    { name: "WebGPU / WGSL", level: 0.85, color: "#d4723a" },
+    { name: "WebRTC", level: 0.85, color: "#4aa686" },
+    { name: "PostgreSQL", level: 0.8, color: "#426e9e" },
+    { name: "GraphQL", level: 0.8, color: "#f5a61a" },
+    { name: "Docker", level: 0.75, color: "#426e9e" },
+    { name: "Kubernetes", level: 0.7, color: "#426e9e" },
+    { name: "Redis", level: 0.8, color: "#d4723a" },
+    { name: "Framer Motion", level: 0.9, color: "#f5a61a" },
+    { name: "Testing", level: 0.75, color: "#4aa686" },
   ]
 
   return (
     <Canvas
-      camera={{ position: [0, 1, 8], fov: 40 }}
+      camera={{ position: [0, 1.5, 10], fov: 35 }}
       gl={{ antialias: true, alpha: true }}
       style={{ width: "100%", height: "100%", minHeight: "500px" }}
     >
       <color attach="background" args={["transparent"]} />
-      <fog attach="fog" args={["#050810", 5, 25]} />
+      <fog attach="fog" args={["#0a0d12", 8, 35]} />
       
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[5, 10, 5]} intensity={1.5} />
-      <pointLight position={[0, 0, 0]} intensity={0.5} color="#61dafb" distance={15} />
+      <ambientLight intensity={0.3} color="#2a2420" />
+      <directionalLight position={[8, 15, 8]} intensity={1.2} color="#fff8f0" />
+      <pointLight position={[0, 0, 0]} intensity={0.4} color="#d4723a" distance={20} />
       
-      {/* Center Core */}
-      <mesh position={[0, 0, 0]} scale={0.8}>
-        <icosahedronGeometry args={[1, 1]} />
+      {/* Center Core — Foundation */}
+      <mesh position={[0, 0, 0]} scale={1}>
+        <icosahedronGeometry args={[1.2, 1]} />
         <PremiumMaterial
-          colorA="#0a0f1a"
-          colorB="#1a2a4a"
-          colorC="#00d4ff"
+          colorA="#0a0d12"
+          colorB="#141c28"
+          colorC="#d4723a"
           noiseScale={1.5}
-          displacement={0.2}
-          iridescence={0.8}
+          displacement={0.25}
+          iridescence={0.6}
         />
       </mesh>
       
-      {/* Skill Orbs */}
+      {/* Skill Orbs — Structural Nodes */}
       {skills.map((skill, i) => (
         <SkillOrb key={skill.name} index={i} total={skills.length} {...skill} />
       ))}
@@ -933,11 +1074,11 @@ export function SkillsConstellation() {
       <OrbitControls
         enablePan={false}
         enableZoom={true}
-        minDistance={5}
-        maxDistance={20}
+        minDistance={6}
+        maxDistance={25}
         enableDamping
         autoRotate
-        autoRotateSpeed={0.15}
+        autoRotateSpeed={0.1}
       />
     </Canvas>
   )

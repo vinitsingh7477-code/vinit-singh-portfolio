@@ -239,3 +239,35 @@ export const BookOpen = createIcon(
     <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
   </>
 )
+
+export const Building2 = createIcon(
+  <>
+    <path d="M22 21V8a2 2 0 0 0-1-1.73 20.41 20.41 0 0 0-3.79-.27 2 2 0 0 0-2.44 0 20.41 20.41 0 0 0-3.79.27A2 2 0 0 0 3 8v13" />
+    <path d="M22 10v5" />
+    <path d="M2 10v5" />
+    <path d="M7 12v5" />
+    <path d="M17 12v5" />
+    <path d="M9.6 16.5c1.2.5 2.5.5 3.7 0" />
+  </>
+)
+
+export const Layers = createIcon(
+  <>
+    <polygon points="12 2 2 7 12 12 22 7 12 2" />
+    <polyline points="2 17 12 22 22 17" />
+    <polyline points="2 12 12 17 22 12" />
+  </>
+)
+
+export const Video = createIcon(
+  <>
+    <polygon points="23 7 16 12 23 17 23 7" />
+    <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+  </>
+)
+
+export const Loader2 = createIcon(
+  <>
+    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+  </>
+)
