@@ -4,12 +4,30 @@ import { motion } from "framer-motion"
 import { SkillsConstellation } from "./three/HeroObjects"
 import { cn } from "@/lib/utils"
 import { PERSONAL } from "@/data/personal"
-import { PROJECTS } from "@/data/projects"
+import { PROJECTS, ProjectType } from "@/data/projects"
+import { SthapatiSymbol, NirmanSymbol, MargSymbol, SetuSymbol } from "@/components/ProjectSymbols"
+
+// Project Symbol Component
+function ProjectSymbol({ project, size = 28 }: { project: ProjectType; size?: number }) {
+  const symbols: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
+    sthapati: SthapatiSymbol,
+    nirman: NirmanSymbol,
+    marg: MargSymbol,
+    setu: SetuSymbol,
+  }
+  const Symbol = symbols[project.id]
+  return Symbol ? <Symbol size={size} /> : null
+}
 
 const skillCategories = [
   {
     name: "Languages",
-    icon: "🏗️",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="16 18 22 12 16 6"></polyline>
+        <polyline points="8 6 2 12 8 18"></polyline>
+      </svg>
+    ),
     skills: PERSONAL.skills.languages,
     gradient: "from-[var(--color-primary-500)] to-[var(--color-brass-500)]",
     from: "var(--color-primary-500)",
@@ -17,7 +35,12 @@ const skillCategories = [
   },
   {
     name: "Frontend",
-    icon: "⚛️",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M12 6v6l4 2"></path>
+      </svg>
+    ),
     skills: PERSONAL.skills.frontend,
     gradient: "from-[var(--color-steel-500)] to-[var(--color-copper-500)]",
     from: "var(--color-steel-500)",
@@ -25,7 +48,13 @@ const skillCategories = [
   },
   {
     name: "Backend",
-    icon: "⚙️",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+        <path d="M8 21h8"></path>
+        <path d="M12 17v4"></path>
+      </svg>
+    ),
     skills: PERSONAL.skills.backend,
     gradient: "from-[var(--color-copper-500)] to-[var(--color-primary-500)]",
     from: "var(--color-copper-500)",
@@ -33,7 +62,13 @@ const skillCategories = [
   },
   {
     name: "Infrastructure",
-    icon: "☁️",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+        <path d="M6 9h12"></path>
+        <path d="M10 15h4"></path>
+      </svg>
+    ),
     skills: PERSONAL.skills.infrastructure,
     gradient: "from-[var(--color-brass-500)] to-[var(--color-steel-500)]",
     from: "var(--color-brass-500)",
@@ -41,7 +76,19 @@ const skillCategories = [
   },
   {
     name: "Algorithms & Systems",
-    icon: "🧠",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M12 1v2"></path>
+        <path d="M12 21v2"></path>
+        <path d="M4.22 4.22l1.42 1.42"></path>
+        <path d="M18.36 18.36l1.42 1.42"></path>
+        <path d="M1 12h2"></path>
+        <path d="M21 12h2"></path>
+        <path d="M4.22 19.78l1.42-1.42"></path>
+        <path d="M18.36 5.64l1.42-1.42"></path>
+      </svg>
+    ),
     skills: PERSONAL.skills.algorithms,
     gradient: "from-[var(--color-primary-500)] to-[var(--color-copper-500)]",
     from: "var(--color-primary-500)",
@@ -229,7 +276,7 @@ export function Skills() {
                     {PROJECTS.map((p) => (
                       <th key={p.id} className="text-center py-3 px-4 font-semibold text-white/70" style={{ color: p.color.primary }}>
                         <div className="flex items-center justify-center gap-1">
-                          <span className="text-lg">{p.icon}</span>
+                          <ProjectSymbol project={p} size={28} />
                           {p.name}
                         </div>
                       </th>

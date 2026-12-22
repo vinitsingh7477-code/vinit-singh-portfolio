@@ -19,9 +19,22 @@ import {
   Video,
   Loader2
 } from "@/components/Icons"
+import { SthapatiSymbol, NirmanSymbol, MargSymbol, SetuSymbol } from "@/components/ProjectSymbols"
 import { ProjectPreview } from "./three/HeroObjects"
 import { cn } from "@/lib/utils"
 import { PROJECTS, ProjectType } from "@/data/projects"
+
+// Project Symbol Component - Maps project ID to custom SVG symbol
+function ProjectSymbol({ project, size = 40 }: { project: ProjectType; size?: number }) {
+  const symbols: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
+    sthapati: SthapatiSymbol,
+    nirman: NirmanSymbol,
+    marg: MargSymbol,
+    setu: SetuSymbol,
+  }
+  const Symbol = symbols[project.id]
+  return Symbol ? <Symbol size={size} /> : null
+}
 
 export function Work() {
   const [expandedProject, setExpandedProject] = useState<string | null>(null)
@@ -186,7 +199,7 @@ function ProjectRoadmapNode({ project, index, isLast, onOpen }: ProjectRoadmapNo
           {/* Title & Tagline */}
           <div className="mb-4">
             <h3 className="text-2xl lg:text-3xl font-bold text-white mb-2 flex items-center justify-end lg:justify-start gap-3">
-              <span className="text-3xl">{project.icon}</span>
+              <ProjectSymbol project={project} size={40} />
               <span>{project.name}</span>
             </h3>
             <p className="text-sm font-medium" style={{ color: project.color.primary }}>
@@ -297,8 +310,10 @@ function ProjectRoadmapNode({ project, index, isLast, onOpen }: ProjectRoadmapNo
                 animate={{ scale: [1, 1.5], opacity: [0.5, 0] }}
                 transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
               />
-              {/* Icon */}
-              <div className="relative z-10 text-2xl">{project.icon}</div>
+              {/* Icon - Custom Symbol */}
+              <div className="relative z-10">
+                <ProjectSymbol project={project} size={36} />
+              </div>
             </motion.div>
             
             {/* Project Label on Node */}
@@ -447,7 +462,7 @@ function ProjectDetail({ project, onClose }: { project: ProjectType; onClose: ()
               {project.category}
             </span>
             <h2 id="project-detail-title" className="text-3xl lg:text-4xl font-bold text-white mb-2 flex items-center gap-3">
-              <span className="text-3xl">{project.icon}</span>
+              <ProjectSymbol project={project} size={48} />
               {project.name}
             </h2>
             <p className="text-lg font-medium" style={{ color: project.color.primary }}>

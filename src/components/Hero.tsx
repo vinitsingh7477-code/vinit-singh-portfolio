@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
-import { ArrowRight, Mouse, ChevronDown, Code2, Zap, Globe, Award, Coffee, Building2, Terminal } from "@/components/Icons"
+import { ArrowRight, Mouse, ChevronDown, Code2, Zap, Globe, Award, Building2, Terminal } from "@/components/Icons"
 import { HeroScene } from "./three/HeroObjects"
 import { cn } from "@/lib/utils"
 import { PERSONAL } from "@/data/personal"
@@ -28,49 +28,52 @@ export function Hero() {
       className="relative min-h-screen flex items-center justify-center overflow-hidden"
       aria-label="Hero section"
     >
-      {/* 3D Canvas Background — Structural Wireframe */}
+      {/* 3D Canvas Background — Clean Structural Blueprint */}
       <div className="absolute inset-0 z-0" aria-hidden="true">
         <HeroScene />
       </div>
 
-      {/* Gradient Overlays — Rich, Subtle */}
+      {/* Single Subtle Gradient Overlay */}
       <div className="absolute inset-0 z-10 bg-gradient-to-b from-transparent via-transparent to-[#0a0d12]" />
-      <div className="absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_20%_10%,rgba(212,114,58,0.08),transparent)]" />
-      <div className="absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_80%_90%,rgba(74,166,134,0.06),transparent)]" />
-      <div className="absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_50%_50%,rgba(245,166,26,0.03),transparent)]" />
-
-      {/* Subtle Grid Pattern — Blueprint Feel */}
-      <div className="absolute inset-0 z-10 opacity-5 pointer-events-none" style={{
-        backgroundImage: `
-          linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px)
-        `,
-        backgroundSize: '60px 60px'
+      <div className="absolute inset-0 z-10" style={{ 
+        background: 'radial-gradient(ellipse at 20% 15%, rgba(212,114,58,0.06), transparent 50%)' 
+      }} />
+      <div className="absolute inset-0 z-10" style={{ 
+        background: 'radial-gradient(ellipse at 80% 85%, rgba(74,166,134,0.04), transparent 50%)' 
       }} />
 
-      {/* Floating Particles — Dust/Specs */}
+      {/* Subtle Blueprint Grid Pattern */}
+      <div className="absolute inset-0 z-10 pointer-events-none opacity-5" style={{
+        backgroundImage: `
+          linear-gradient(rgba(212,114,58,0.02) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(212,114,58,0.02) 1px, transparent 1px)
+        `,
+        backgroundSize: '80px 80px'
+      }} />
+
+      {/* Minimal Floating Particles */}
       <FloatingParticles />
 
       {/* Content */}
-      <div className="relative z-20 mx-auto max-w-7xl px-6 py-20 lg:py-32">
+      <div className="relative z-20 mx-auto max-w-7xl px-6 py-16 lg:py-24">
         <motion.div
           className="max-w-4xl"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, ease: [0.25, 0.46, 0.45, 0.94] }}
         >
-          {/* Identity Badge — Subtle */}
+          {/* Identity Badge — Minimal */}
           <motion.div
-            className="inline-flex items-center gap-3 px-4 py-2.5 rounded-full"
-            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+            className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full"
+            style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.04)' }}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ delay: 0.15, duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
           >
             <div className="flex items-center gap-2">
-              <div className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full" style={{ background: 'var(--color-primary-500)', opacity: 0.6 }} />
-                <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: 'var(--color-primary-500)' }} />
+              <div className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full" style={{ background: 'var(--color-primary-500)', opacity: 0.5 }} />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5" style={{ background: 'var(--color-primary-500)' }} />
               </div>
               <span className="text-sm font-medium text-white/70 tracking-wide">
                 Civil Engineer → Code Architect
@@ -90,10 +93,10 @@ export function Hero() {
             transition={{ delay: 0.25, duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] }}
           >
             <motion.h1
-              className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold tracking-tight text-white leading-[1.02]"
+              className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold tracking-tight text-white leading-[1.0]"
               style={{ fontFeatureSettings: '"cv02","cv03","cv04","cv11"' }}
             >
-              <span className="block text-white/90">Vinit Singh</span>
+              <span className="block text-white/95">{PERSONAL.name}</span>
               <span className="block text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal font-mono text-white/40 tracking-widest mt-2">
                 // structural.load_path() → code.architecture()
               </span>
@@ -143,7 +146,7 @@ export function Hero() {
               <motion.div
                 key={item.label}
                 className="group p-4 rounded-xl"
-                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}
+                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.03)' }}
                 whileHover={{ y: -3, borderColor: 'rgba(212,114,58,0.3)' }}
                 transition={{ duration: 0.3 }}
               >
@@ -166,14 +169,14 @@ export function Hero() {
             <p className="text-xs font-medium text-white/40 tracking-widest uppercase mb-4">The 90-Day Sprint</p>
             <div className="flex items-center gap-4 overflow-x-auto pb-4 -mx-6 px-6">
               {[
-                { day: '1–22', name: 'STHAPATI', desc: 'HFT Engine', color: 'var(--color-primary-500)' },
-                { day: '23–45', name: 'NIRMAN', desc: 'CI/CD Platform', color: 'var(--color-steel-500)' },
-                { day: '46–65', name: 'MARG', desc: 'Route Engine', color: 'var(--color-copper-500)' },
-                { day: '66–90', name: 'SETU', desc: 'Collaboration', color: 'var(--color-brass-500)' },
+                { day: '1–22', name: 'STHAPATI', desc: 'HFT Engine', color: 'var(--color-primary-400)' },
+                { day: '23–45', name: 'NIRMAN', desc: 'CI/CD Platform', color: 'var(--color-steel-400)' },
+                { day: '46–65', name: 'MARG', desc: 'Route Engine', color: 'var(--color-brass-400)' },
+                { day: '66–90', name: 'SETU', desc: 'Collaboration', color: 'var(--color-copper-400)' },
               ].map((phase, i) => (
                 <motion.div
                   key={phase.name}
-                  className="flex-shrink-0 w-40 sm:w-48 text-center group"
+                  className="flex-shrink-0 w-40 sm:w-44 text-center group"
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.7 + i * 0.1, duration: 0.5 }}
@@ -193,7 +196,7 @@ export function Hero() {
           onClick={scrollDown}
           className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-white/30 hover:text-white/50 transition-colors"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1, y: [0, 8, 0] }}
+          animate={{ opacity: 1, y: [0, 6, 0] }}
           transition={{ delay: 1.2, duration: 2.5, repeat: Infinity }}
           aria-label="Scroll down to explore"
         >
@@ -215,19 +218,19 @@ function FloatingParticles() {
 
   useEffect(() => {
     const newParticles = []
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 10; i++) {
       newParticles.push({
-        width: Math.random() * 2 + 1,
-        height: Math.random() * 2 + 1,
+        width: Math.random() * 1.5 + 0.8,
+        height: Math.random() * 1.5 + 0.8,
         left: Math.random() * 100,
         top: Math.random() * 100,
-        x1: (Math.random() - 0.5) * 100,
-        x2: (Math.random() - 0.5) * 100,
-        y1: (Math.random() - 0.5) * 100,
-        y2: (Math.random() - 0.5) * 100,
-        scale: Math.random() * 1.5 + 0.5,
-        duration: Math.random() * 15 + 20,
-        delay: Math.random() * 8,
+        x1: (Math.random() - 0.5) * 60,
+        x2: (Math.random() - 0.5) * 60,
+        y1: (Math.random() - 0.5) * 60,
+        y2: (Math.random() - 0.5) * 60,
+        scale: Math.random() * 1.2 + 0.6,
+        duration: Math.random() * 18 + 22,
+        delay: Math.random() * 10,
       })
     }
     setParticles(newParticles)
@@ -240,7 +243,7 @@ function FloatingParticles() {
       {particles.map((p, i) => (
         <motion.div
           key={i}
-          className="absolute rounded-full opacity-30 blur-sm"
+          className="absolute rounded-full opacity-25 blur-sm"
           style={{
             width: `${p.width}px`,
             height: `${p.height}px`,
@@ -252,7 +255,7 @@ function FloatingParticles() {
             x: [0, p.x1, p.x2, 0],
             y: [0, p.y1, p.y2, 0],
             scale: [1, p.scale, 1],
-            opacity: [0.15, 0.3, 0.15],
+            opacity: [0.1, 0.25, 0.1],
           }}
           transition={{
             duration: p.duration,
